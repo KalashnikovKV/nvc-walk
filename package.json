@@ -1,0 +1,21 @@
+{
+  "name": "nvc-walk",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "stand": "node scripts/stand.mjs",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dimforge/rapier3d-compat": "^0.14.0",
+    "three": "^0.170.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.170.0",
+    "typescript": "~5.8",
+    "vite": "^6.0.0"
+  }
+}
