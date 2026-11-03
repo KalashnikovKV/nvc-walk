@@ -1,0 +1,89 @@
+const BINDINGS = {
+  forward: ['KeyW', 'ArrowUp'],
+  back: ['KeyS', 'ArrowDown'],
+  left: ['KeyA', 'ArrowLeft'],
+  right: ['KeyD', 'ArrowRight'],
+} as const
+
+const BOUND_CODES = new Set<string>(Object.values(BINDINGS).flat())
+
+export type MoveIntent = { forward: number; strafe: number }
+
+function isTextInput(target: EventTarget | null): boolean {
+  return (
+    target instanceof HTMLElement &&
+    (target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName))
+  )
+}
+
+/** WASD and arrows; keys pressed inside form fields (the height slider) are left alone. */
+export function createKeyboard(target: Window = window) {
+  const pressed = new Set<string>()
+  const held = (codes: readonly string[]) => (codes.some((code) => pressed.has(code)) ? 1 : 0)
+
+  const onKeyDown = (event: KeyboardEvent) => {
+    if (isTextInput(event.target) || !BOUND_CODES.has(event.code)) return
+    event.preventDefault()
+    pressed.add(event.code)
+  }
+  const onKeyUp = (event: KeyboardEvent) => pressed.delete(event.code)
+  const onBlur = () => pressed.clear()
+
+  target.addEventListener('keydown', onKeyDown)
+  target.addEventListener('keyup', onKeyUp)
+  target.addEventListener('blur', onBlur)
+
+  return {
+    intent: (): MoveIntent => ({
+      forward: held(BINDINGS.forward) - held(BINDINGS.back),
+      strafe: held(BINDINGS.right) - held(BINDINGS.left),
+    }),
+    dispose() {
+      target.removeEventListener('keydown', onKeyDown)
+      target.removeEventListener('keyup', onKeyUp)
+      target.removeEventListener('blur', onBlur)
+    },
+  }
+}
+
+const ORBIT_SPEED = 0.005
+const PITCH_MIN = 0.2
+const PITCH_MAX = 1.2
+
+/** Drag to orbit the third-person camera around the character. */
+export function createOrbit(element: HTMLElement) {
+  const angles = { yaw: 0.6, pitch: 0.7 }
+  let last: { x: number; y: number } | null = null
+
+  const onPointerDown = (event: PointerEvent) => {
+    last = { x: event.clientX, y: event.clientY }
+    element.setPointerCapture(event.pointerId)
+  }
+  const onPointerMove = (event: PointerEvent) => {
+    if (!last) return
+    angles.yaw -= (event.clientX - last.x) * ORBIT_SPEED
+    angles.pitch = Math.min(
+      PITCH_MAX,
+      Math.max(PITCH_MIN, angles.pitch + (event.clientY - last.y) * ORBIT_SPEED),
+    )
+    last = { x: event.clientX, y: event.clientY }
+  }
+  const onPointerUp = () => {
+    last = null
+  }
+
+  element.addEventListener('pointerdown', onPointerDown)
+  element.addEventListener('pointermove', onPointerMove)
+  element.addEventListener('pointerup', onPointerUp)
+  element.addEventListener('pointercancel', onPointerUp)
+
+  return {
+    angles: angles as Readonly<typeof angles>,
+    dispose() {
+      element.removeEventListener('pointerdown', onPointerDown)
+      element.removeEventListener('pointermove', onPointerMove)
+      element.removeEventListener('pointerup', onPointerUp)
+      element.removeEventListener('pointercancel', onPointerUp)
+    },
+  }
+}

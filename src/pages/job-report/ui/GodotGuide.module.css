@@ -1,0 +1,12 @@
+.guide {
+  max-width: 720px;
+  margin-top: 20px;
+  line-height: 1.5;
+}
+
+.guide summary {
+  min-height: 32px;
+  color: var(--link);
+  font-weight: 600;
+  cursor: pointer;
+}

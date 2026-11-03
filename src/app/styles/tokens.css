@@ -1,0 +1,69 @@
+/* Design tokens from the B1–B4 wireframes; dark values follow the system theme. */
+:root {
+  color-scheme: light dark;
+
+  --font-sans: 'IBM Plex Sans', 'Segoe UI', system-ui, sans-serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-pill: 999px;
+  --tap-target: 44px;
+
+  --accent: #00bfa5;
+  --accent-strong: #0f766e;
+  --accent-soft: rgb(0 191 165 / 25%);
+  --on-accent: #042f2e;
+
+  --bg: #f7f8fa;
+  --surface: #fff;
+  --surface-sunken: #f9fafb;
+  --border: #e5e7eb;
+  --border-strong: #cbd5e1;
+  --text: #111827;
+  --text-muted: #5b6472;
+  --link: #0f766e;
+
+  --success-bg: #ecfdf5;
+  --success-text: #065f46;
+  --success-border: #a7f3d0;
+  --error-bg: #fef2f2;
+  --error-text: #991b1b;
+  --error-border: #fecaca;
+  --info-bg: #eff6ff;
+  --info-text: #1d4ed8;
+  --pending-bg: #fff7ed;
+  --pending-text: #c2410c;
+
+  --scene-bg: #141a24;
+  --scene-border: #1f2937;
+  --overlay: rgb(0 0 0 / 66%);
+  --on-overlay: #e5e7eb;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --accent-strong: #5eead4;
+    --accent-soft: rgb(0 191 165 / 18%);
+
+    --bg: #0b0d10;
+    --surface: #18181b;
+    --surface-sunken: #111318;
+    --border: #27272a;
+    --border-strong: #3f3f46;
+    --text: #f4f4f5;
+    --text-muted: #a1a1aa;
+    --link: #5eead4;
+
+    --success-bg: #052e26;
+    --success-text: #a7f3d0;
+    --success-border: #115e59;
+    --error-bg: #3b0d0d;
+    --error-text: #fecaca;
+    --error-border: #7f1d1d;
+    --info-bg: #172554;
+    --info-text: #bfdbfe;
+    --pending-bg: #431407;
+    --pending-text: #fed7aa;
+  }
+}

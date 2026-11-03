@@ -1,0 +1,27 @@
+.badge {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.success {
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.fail {
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.running {
+  background: var(--info-bg);
+  color: var(--info-text);
+}
+
+.queued {
+  background: var(--pending-bg);
+  color: var(--pending-text);
+}
