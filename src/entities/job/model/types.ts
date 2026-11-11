@@ -11,4 +11,5 @@ export type PackageFile =
   | 'bounds.json'
   | 'report.json'
   | 'frame.jpg'
+  | 'frame.json'
   | 'package.zip'

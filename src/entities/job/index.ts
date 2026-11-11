@@ -1,6 +1,5 @@
 export { jobKeys, packageFileUrl, useJob, useJobs } from './api/jobApi'
 export { isInProgress, isJobStatus, JOB_STATUS_LABEL, methodLabel } from './model/status'
 export type { Job, JobMetrics, JobStatus, PackageFile } from './model/types'
-export { CaptureFrame } from './ui/CaptureFrame'
 export { JobsTable } from './ui/JobsTable'
 export { MetricGrid } from './ui/MetricGrid'

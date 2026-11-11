@@ -1,6 +1,6 @@
-import { useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
-import { CaptureFrame, packageFileUrl } from '@/entities/job'
+import { packageFileUrl } from '@/entities/job'
 import { routes } from '@/shared/config/routes'
 import { Alert } from '@/shared/ui/alert'
 import { buttonClassName } from '@/shared/ui/button'
@@ -11,8 +11,14 @@ import { WalkHud } from './WalkHud'
 
 const HEIGHT_CM = { min: 4, max: 30, initial: 11 }
 
+type Props = {
+  jobId: string
+  /** Shown at the top of the side panel: the comparison with the capture photo. */
+  capture?: ReactNode
+}
+
 /** Walk the collision of a finished job next to its capture photo (US-4.1–4.3). */
-export function WalkCheck({ jobId }: { jobId: string }) {
+export function WalkCheck({ jobId, capture }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [heightCm, setHeightCm] = useState(HEIGHT_CM.initial)
   const source = useMemo(
@@ -36,13 +42,12 @@ export function WalkCheck({ jobId }: { jobId: string }) {
         />
         <WalkHud state={walk} />
       </div>
-      <aside className={styles.panel} aria-label="Сравнение с местом съёмки">
-        <CaptureFrame jobId={jobId} />
+      <aside className={styles.panel} aria-label="Проверка карты">
+        {capture}
         {walk.status === 'error' && <Alert tone="error">Карта не загрузилась.</Alert>}
         {verdict && <Alert tone={verdict.tone}>{verdict.text}</Alert>}
         <p className={styles.note}>
-          Хорошая карта похожа на кадр съёмки. Масштаб под игру выбирает разработчик, который
-          импортирует пакет.
+          Масштаб под игру выбирает разработчик, который импортирует пакет.
         </p>
         <label className={styles.height}>
           Рост персонажа (показ): {heightCm} см

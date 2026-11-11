@@ -1,5 +1,6 @@
 import { Link, useParams } from 'react-router'
 import { useJob } from '@/entities/job'
+import { CaptureCompare } from '@/features/capture-compare'
 import { WalkCheck } from '@/features/walk-check'
 import { routes } from '@/shared/config/routes'
 import { Alert } from '@/shared/ui/alert'
@@ -32,7 +33,7 @@ export function JobWalkPage() {
         Управление — WASD или стрелки, обзор — мышью. Персонаж должен простоять на поверхности не
         меньше 5 секунд и пройти карту от края до края.
       </PageHeader>
-      <WalkCheck jobId={jobId} />
+      <WalkCheck jobId={jobId} capture={<CaptureCompare jobId={jobId} />} />
     </>
   )
 }
