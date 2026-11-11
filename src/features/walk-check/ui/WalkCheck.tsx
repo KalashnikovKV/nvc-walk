@@ -35,19 +35,21 @@ export function WalkCheck({ jobId, capture }: Props) {
 
   return (
     <div className={styles.layout}>
-      <div className={styles.viewport}>
-        <canvas
-          ref={canvasRef}
-          className={styles.canvas}
-          tabIndex={0}
-          aria-label="Карта с персонажем. Управление клавишами WASD или стрелками."
-        />
-        <WalkHud state={walk} />
-      </div>
-      <aside className={styles.panel} aria-label="Проверка карты">
+      <div className={styles.main}>
+        <div className={styles.viewport}>
+          <canvas
+            ref={canvasRef}
+            className={styles.canvas}
+            tabIndex={0}
+            aria-label="Карта с персонажем. Управление клавишами WASD или стрелками."
+          />
+          <WalkHud state={walk} />
+        </div>
         {walk.status === 'error' && <Alert tone="error">Карта не загрузилась.</Alert>}
         <WalkSteps steps={walkSteps(check)} />
         {verdict && <Alert tone={verdict.tone}>{verdict.text}</Alert>}
+      </div>
+      <aside className={styles.panel} aria-label="Проверка карты">
         {capture}
         <p className={styles.note}>
           Масштаб под игру выбирает разработчик, который импортирует пакет.

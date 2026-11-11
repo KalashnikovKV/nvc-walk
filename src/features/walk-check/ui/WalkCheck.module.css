@@ -4,11 +4,18 @@
   gap: 16px;
 }
 
-/* Own height: the grid row must not stretch the scene to the side panel's height. */
+/* The scene with the checklist under it; the column keeps its own height. */
+.main {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  align-self: start;
+  min-width: 0;
+}
+
 .viewport {
   position: relative;
-  align-self: start;
-  height: clamp(460px, 65vh, 680px);
+  height: clamp(480px, 72vh, 760px);
   overflow: hidden;
   background: var(--scene-bg);
   border: 1px solid var(--scene-border);
@@ -66,10 +73,11 @@
   font-size: 0.95rem;
 }
 
+/* Under the scene the three steps sit in one row; on a phone they stack. */
 .stepList {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -157,6 +165,6 @@
 
 @media (min-width: 860px) {
   .layout {
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr);
+    grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.8fr);
   }
 }
