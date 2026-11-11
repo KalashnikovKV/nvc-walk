@@ -1,8 +1,8 @@
 # nvc-walk
 
 Browser client of NVC Maps (wireframes B1–B4 in `../business-analysis/wireframes`): upload a capture
-bundle, jobs with a status filter, build report, walk check on `collision.glb` next to the capture
-frame, package download.
+bundle, jobs with a status filter, build report, walk check on `collision.glb`, the capture photo
+next to the map drawn from the same camera (`frame.json`), package download.
 
 React 18 · React Router 7 · TanStack Query 5 · CSS Modules · three.js + Rapier · Vitest · ESLint.
 
@@ -12,10 +12,24 @@ React 18 · React Router 7 · TanStack Query 5 · CSS Modules · three.js + Rapi
 npm install
 npm run dev        # http://localhost:5173; proxies /api and /t/ to nvc-service on :8000
 npm run check      # typecheck, lint (incl. FSD boundaries), format check, tests
-npm run build      # typecheck + dist/ (the service image serves it)
+npm run build      # typecheck + dist/ (served by this repo's nginx image)
 npm run api:spec   # OpenAPI from nvc-service (activate its venv first) …
 npm run api:types  # … then regenerate src/shared/api/schema.d.ts
 ```
+
+## Container
+
+The client is deployed apart from nvc-service: `Dockerfile` builds `dist/` and serves it with
+nginx, which forwards `/api` and `/t/` to the service at `NVC_API_URL` (no trailing slash), so the
+session cookie stays on one origin. Security headers are in `deploy/security-headers.conf`.
+
+```bash
+docker build -t nvc-walk .
+docker run -p 8080:80 -e NVC_API_URL=http://host.docker.internal:8000 nvc-walk
+```
+
+The full local stack (Postgres, API, worker, this client) is `docker compose up` in
+`../neuralVideoCartography`.
 
 Sign in: `nvc-service login-link` prints a one-time link; it opens a confirmation page and signs in
 only on «Войти».
@@ -27,8 +41,8 @@ src/
 ├── app/        providers, router + session guard, global styles
 ├── pages/      one slice per route: login, auth-confirm, jobs, job-report, job-walk, upload, error
 ├── widgets/    app-layout
-├── features/   upload-bundle, filter-jobs, walk-check, redeem-login
-├── entities/   job (types, queries, table, metrics, frame), session
+├── features/   upload-bundle, filter-jobs, walk-check, capture-compare, redeem-login
+├── entities/   job (types, queries, table, metrics), session
 └── shared/     api client + generated schema, routes, format, UI kit
 ```
 

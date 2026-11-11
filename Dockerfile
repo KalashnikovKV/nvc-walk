@@ -1,0 +1,18 @@
+# syntax=docker/dockerfile:1.7
+# The browser client: the Vite build served by nginx, deployed apart from nvc-service.
+# nginx also forwards /api and /t/ to the service (NVC_API_URL), so the session cookie
+# stays on one origin, as the Vite dev proxy does.
+
+FROM node:22-bookworm-slim AS build
+WORKDIR /web
+COPY package.json package-lock.json ./
+RUN npm ci
+COPY . .
+RUN npm run build
+
+FROM nginx:1.27-alpine
+COPY deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY deploy/security-headers.conf /etc/nginx/snippets/security-headers.conf
+COPY --from=build /web/dist /usr/share/nginx/html
+ENV NVC_API_URL=http://api:8000
+EXPOSE 80
