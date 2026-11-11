@@ -5,9 +5,10 @@ import { routes } from '@/shared/config/routes'
 import { Alert } from '@/shared/ui/alert'
 import { buttonClassName } from '@/shared/ui/button'
 import { useWalk } from '../model/useWalk'
-import { walkVerdict } from '../model/walkCheck'
+import { walkSteps, walkVerdict } from '../model/walkCheck'
 import styles from './WalkCheck.module.css'
 import { WalkHud } from './WalkHud'
+import { WalkSteps } from './WalkSteps'
 
 const HEIGHT_CM = { min: 4, max: 30, initial: 11 }
 
@@ -29,7 +30,8 @@ export function WalkCheck({ jobId, capture }: Props) {
     [jobId],
   )
   const walk = useWalk(canvasRef, source, heightCm / 100)
-  const verdict = walk.status === 'ready' && walk.check ? walkVerdict(walk.check) : null
+  const check = walk.status === 'ready' ? walk.check : null
+  const verdict = check ? walkVerdict(check) : null
 
   return (
     <div className={styles.layout}>
@@ -43,9 +45,10 @@ export function WalkCheck({ jobId, capture }: Props) {
         <WalkHud state={walk} />
       </div>
       <aside className={styles.panel} aria-label="Проверка карты">
-        {capture}
         {walk.status === 'error' && <Alert tone="error">Карта не загрузилась.</Alert>}
+        <WalkSteps steps={walkSteps(check)} />
         {verdict && <Alert tone={verdict.tone}>{verdict.text}</Alert>}
+        {capture}
         <p className={styles.note}>
           Масштаб под игру выбирает разработчик, который импортирует пакет.
         </p>

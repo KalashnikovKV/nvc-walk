@@ -68,18 +68,58 @@ export class WalkTracker {
   }
 }
 
-export type WalkVerdict = { tone: 'success' | 'error' | 'info'; text: string }
+export type WalkStepState = 'todo' | 'done' | 'failed'
 
+export type WalkStep = {
+  id: 'stand' | 'cross' | 'hold'
+  label: string
+  state: WalkStepState
+  detail?: string
+}
+
+const seconds = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: 1 })
+
+/**
+ * The acceptance of US-4.1 as a checklist: each step starts open and closes as the builder
+ * walks. «Hold» closes only once the other two are done without a fall; a fall fails it.
+ */
+export function walkSteps(check: WalkCheck | null): WalkStep[] {
+  const stood = check ? Math.min(check.groundedFor, STAND_SECONDS) : 0
+  const standDone = stood >= STAND_SECONDS
+  const crossDone = Boolean(check?.crossed)
+  const fell = Boolean(check?.fell)
+  return [
+    {
+      id: 'stand',
+      label: `Простоять на опоре ${STAND_SECONDS} с`,
+      state: standDone ? 'done' : 'todo',
+      detail: standDone ? undefined : `${seconds(stood)} из ${STAND_SECONDS} с`,
+    },
+    {
+      id: 'cross',
+      label: 'Пройти карту от края до края',
+      state: crossDone ? 'done' : 'todo',
+    },
+    {
+      id: 'hold',
+      label: 'Не провалиться сквозь опору',
+      state: fell ? 'failed' : standDone && crossDone ? 'done' : 'todo',
+    },
+  ]
+}
+
+export type WalkVerdict = { tone: 'success' | 'error'; text: string }
+
+/** The outcome once the walk is decided; the checklist shows the way there. */
 export function walkVerdict(check: WalkCheck): WalkVerdict | null {
   if (check.fell) {
     return { tone: 'error', text: 'Персонаж провалился сквозь опору — карта не проходит проверку.' }
   }
-  if (check.groundedFor < STAND_SECONDS) return null
-  if (check.crossed) {
+  if (check.groundedFor >= STAND_SECONDS && check.crossed) {
     return {
       tone: 'success',
       text: 'Проверка пройдена: персонаж простоял больше 5 с и прошёл карту от края до края.',
     }
   }
-  return { tone: 'info', text: 'Стоит больше 5 с. Теперь проведите персонажа от края до края.' }
+  return null
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { walkVerdict, WalkTracker, type MapFootprint } from './walkCheck'
+import { walkSteps, walkVerdict, WalkTracker, type MapFootprint } from './walkCheck'
 
 const MAP: MapFootprint = { minX: -0.4, maxX: 0.4, minZ: -0.4, maxZ: 0.4, floorY: -0.04 }
 
@@ -37,15 +37,39 @@ describe('WalkTracker', () => {
   })
 })
 
+describe('walkSteps', () => {
+  const base = { grounded: true, groundedFor: 0, fell: false, crossed: false }
+  const states = (check: Parameters<typeof walkSteps>[0]) => walkSteps(check).map((s) => s.state)
+
+  it('starts with every step open', () => {
+    expect(states(null)).toEqual(['todo', 'todo', 'todo'])
+    expect(walkSteps(null)[0].detail).toBe('0 из 5 с')
+  })
+
+  it('shows standing time until 5 seconds, then closes the step', () => {
+    expect(walkSteps({ ...base, groundedFor: 2.34 })[0].detail).toBe('2,3 из 5 с')
+    expect(states({ ...base, groundedFor: 6 })).toEqual(['done', 'todo', 'todo'])
+  })
+
+  it('closes «hold» only after standing and crossing', () => {
+    expect(states({ ...base, crossed: true })).toEqual(['todo', 'done', 'todo'])
+    expect(states({ ...base, groundedFor: 6, crossed: true })).toEqual(['done', 'done', 'done'])
+  })
+
+  it('fails «hold» on a fall', () => {
+    expect(states({ ...base, groundedFor: 6, fell: true })).toEqual(['done', 'todo', 'failed'])
+  })
+})
+
 describe('walkVerdict', () => {
   const base = { grounded: true, groundedFor: 6, fell: false, crossed: false }
 
-  it('stays silent before 5 seconds', () => {
+  it('stays silent until the walk is decided', () => {
     expect(walkVerdict({ ...base, groundedFor: 4 })).toBeNull()
+    expect(walkVerdict(base)).toBeNull()
   })
 
-  it('asks to cross, then passes', () => {
-    expect(walkVerdict(base)?.tone).toBe('info')
+  it('passes after standing and crossing', () => {
     expect(walkVerdict({ ...base, crossed: true })?.tone).toBe('success')
   })
 

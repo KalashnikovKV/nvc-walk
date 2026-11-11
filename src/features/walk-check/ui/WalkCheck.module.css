@@ -55,6 +55,85 @@
   border-radius: var(--radius-md);
 }
 
+.steps {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stepsTitle {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.stepList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 0.9rem;
+}
+
+.mark {
+  display: grid;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  place-items: center;
+  border: 2px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stepText {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stepDetail {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+}
+
+.step[data-state='done'] {
+  border-color: var(--success-border);
+  background: var(--success-bg);
+  color: var(--success-text);
+}
+
+.step[data-state='done'] .mark {
+  border-color: var(--success-text);
+  background: var(--success-text);
+  color: var(--success-bg);
+}
+
+.step[data-state='failed'] {
+  border-color: var(--error-border);
+  background: var(--error-bg);
+  color: var(--error-text);
+}
+
+.step[data-state='failed'] .mark {
+  border-color: var(--error-text);
+  background: var(--error-text);
+  color: var(--error-bg);
+}
+
 .note {
   margin: 0;
   color: var(--text-muted);
