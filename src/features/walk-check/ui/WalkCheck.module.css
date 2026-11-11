@@ -4,9 +4,11 @@
   gap: 16px;
 }
 
+/* Own height: the grid row must not stretch the scene to the side panel's height. */
 .viewport {
   position: relative;
-  min-height: 460px;
+  align-self: start;
+  height: clamp(460px, 65vh, 680px);
   overflow: hidden;
   background: var(--scene-bg);
   border: 1px solid var(--scene-border);
@@ -17,7 +19,6 @@
   display: block;
   width: 100%;
   height: 100%;
-  min-height: 460px;
   touch-action: none;
 }
 
