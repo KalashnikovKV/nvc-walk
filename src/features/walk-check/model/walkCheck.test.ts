@@ -43,11 +43,11 @@ describe('walkSteps', () => {
 
   it('starts with every step open', () => {
     expect(states(null)).toEqual(['todo', 'todo', 'todo'])
-    expect(walkSteps(null)[0].detail).toBe('0 из 5 с')
+    expect(walkSteps(null)[0].detail).toBe('0 of 5 s')
   })
 
   it('shows standing time until 5 seconds, then closes the step', () => {
-    expect(walkSteps({ ...base, groundedFor: 2.34 })[0].detail).toBe('2,3 из 5 с')
+    expect(walkSteps({ ...base, groundedFor: 2.34 })[0].detail).toBe('2.3 of 5 s')
     expect(states({ ...base, groundedFor: 6 })).toEqual(['done', 'todo', 'todo'])
   })
 

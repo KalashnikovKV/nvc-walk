@@ -77,7 +77,7 @@ export type WalkStep = {
   detail?: string
 }
 
-const seconds = (value: number) => value.toLocaleString('ru-RU', { maximumFractionDigits: 1 })
+const seconds = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 1 })
 
 /**
  * The acceptance of US-4.1 as a checklist: each step starts open and closes as the builder
@@ -91,18 +91,18 @@ export function walkSteps(check: WalkCheck | null): WalkStep[] {
   return [
     {
       id: 'stand',
-      label: `Простоять на опоре ${STAND_SECONDS} с`,
+      label: `Stand on the map for ${STAND_SECONDS} s`,
       state: standDone ? 'done' : 'todo',
-      detail: standDone ? undefined : `${seconds(stood)} из ${STAND_SECONDS} с`,
+      detail: standDone ? undefined : `${seconds(stood)} of ${STAND_SECONDS} s`,
     },
     {
       id: 'cross',
-      label: 'Пройти карту от края до края',
+      label: 'Walk across the map from edge to edge',
       state: crossDone ? 'done' : 'todo',
     },
     {
       id: 'hold',
-      label: 'Не провалиться сквозь опору',
+      label: 'Do not fall through the surface',
       state: fell ? 'failed' : standDone && crossDone ? 'done' : 'todo',
     },
   ]
@@ -113,12 +113,15 @@ export type WalkVerdict = { tone: 'success' | 'error'; text: string }
 /** The outcome once the walk is decided; the checklist shows the way there. */
 export function walkVerdict(check: WalkCheck): WalkVerdict | null {
   if (check.fell) {
-    return { tone: 'error', text: 'Персонаж провалился сквозь опору — карта не проходит проверку.' }
+    return {
+      tone: 'error',
+      text: 'The character fell through the surface: this map fails the walk check.',
+    }
   }
   if (check.groundedFor >= STAND_SECONDS && check.crossed) {
     return {
       tone: 'success',
-      text: 'Проверка пройдена: персонаж простоял больше 5 с и прошёл карту от края до края.',
+      text: 'Walk check passed: the character stood for 5 s and crossed the map from edge to edge.',
     }
   }
   return null

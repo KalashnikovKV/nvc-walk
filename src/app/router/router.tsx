@@ -1,7 +1,9 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate } from 'react-router'
 import { ErrorPage } from '@/pages/error'
+import { routes } from '@/shared/config/routes'
 import { AppLayout } from '@/widgets/app-layout'
+import { LegacyJob } from './LegacyJob'
 import { RequireSession } from './RequireSession'
 
 /** A page chunk loaded on first visit; the walk page carries three.js and Rapier. */
@@ -15,7 +17,10 @@ export const router = createBrowserRouter([
       {
         errorElement: <ErrorPage />,
         children: [
-          { path: 'login', lazy: page(() => import('@/pages/login').then((m) => m.LoginPage)) },
+          {
+            path: 'login',
+            lazy: page(() => import('@/pages/sign-in').then((m) => m.SignInPage)),
+          },
           {
             path: 'auth/:token',
             lazy: page(() => import('@/pages/auth-confirm').then((m) => m.AuthConfirmPage)),
@@ -23,21 +28,20 @@ export const router = createBrowserRouter([
           {
             element: <RequireSession />,
             children: [
-              { index: true, element: <Navigate to="/jobs" replace /> },
-              { path: 'jobs', lazy: page(() => import('@/pages/jobs').then((m) => m.JobsPage)) },
+              { index: true, element: <Navigate to={routes.maps()} replace /> },
+              { path: 'maps', lazy: page(() => import('@/pages/maps').then((m) => m.MapsPage)) },
               {
-                path: 'jobs/:jobId',
-                lazy: page(() => import('@/pages/job-report').then((m) => m.JobReportPage)),
+                path: 'maps/:jobId',
+                lazy: page(() => import('@/pages/map-report').then((m) => m.MapReportPage)),
               },
               {
-                path: 'jobs/:jobId/view',
-                lazy: page(() => import('@/pages/job-walk').then((m) => m.JobWalkPage)),
+                path: 'maps/:jobId/walk',
+                lazy: page(() => import('@/pages/map-walk').then((m) => m.MapWalkPage)),
               },
-              {
-                path: 'upload',
-                lazy: page(() => import('@/pages/upload').then((m) => m.UploadPage)),
-              },
-              { path: '*', element: <Navigate to="/jobs" replace /> },
+              { path: 'jobs', element: <Navigate to={routes.maps()} replace /> },
+              { path: 'jobs/:jobId', element: <LegacyJob /> },
+              { path: 'jobs/:jobId/view', element: <LegacyJob walk /> },
+              { path: '*', element: <Navigate to={routes.maps()} replace /> },
             ],
           },
         ],

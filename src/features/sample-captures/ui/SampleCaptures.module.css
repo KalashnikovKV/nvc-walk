@@ -1,0 +1,56 @@
+.section {
+  margin-bottom: 24px;
+  padding: 18px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}
+
+.title {
+  margin: 0 0 6px;
+  font-size: 1.1rem;
+}
+
+.lead {
+  margin: 0 0 14px;
+  max-width: 72ch;
+  color: var(--text-muted);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  display: grid;
+  gap: 8px;
+  align-content: start;
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-sunken);
+}
+
+.card > :last-child {
+  justify-self: start;
+}
+
+.name {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.note {
+  margin: 0;
+}
+
+.facts {
+  margin: 0;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

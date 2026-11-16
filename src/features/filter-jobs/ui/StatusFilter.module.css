@@ -6,7 +6,7 @@
 }
 
 .chip {
-  min-height: 36px;
+  min-height: var(--tap-target);
   padding: 6px 14px;
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);

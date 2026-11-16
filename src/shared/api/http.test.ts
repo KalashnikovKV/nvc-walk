@@ -6,19 +6,21 @@ const json = (status: number, body: unknown) => new Response(JSON.stringify(body
 
 describe('toApiError', () => {
   it('reads a plain detail', async () => {
-    const error = await toApiError(json(404, { detail: 'Задание не найдено.' }))
-    expect([error.status, error.message]).toEqual([404, 'Задание не найдено.'])
+    const error = await toApiError(json(404, { detail: 'This map was not found.' }))
+    expect([error.status, error.message]).toEqual([404, 'This map was not found.'])
   })
 
   it('reads the message of a rejected bundle', async () => {
     const error = await toApiError(
-      json(400, { detail: { message: 'Не хватает: позы.', missing: ['позы'] } }),
+      json(400, {
+        detail: { message: 'The capture is missing: camera poses.', missing: ['camera poses'] },
+      }),
     )
-    expect(error.message).toBe('Не хватает: позы.')
+    expect(error.message).toBe('The capture is missing: camera poses.')
   })
 
   it('falls back when the body is not JSON', async () => {
     const error = await toApiError(new Response('<html>', { status: 502 }))
-    expect(error.message).toBe('Сервис не ответил. Попробуйте ещё раз.')
+    expect(error.message).toBe('NVC Maps did not answer. Try again in a moment.')
   })
 })

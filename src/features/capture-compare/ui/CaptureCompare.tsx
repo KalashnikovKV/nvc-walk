@@ -23,15 +23,15 @@ export function CaptureCompare({ jobId }: { jobId: string }) {
     <section className={styles.compare} aria-labelledby="capture-compare-title">
       <div className={styles.head}>
         <h2 id="capture-compare-title" className={styles.title}>
-          Сравнение с местом съёмки
+          Compare with the real place
         </h2>
         {camera && (
-          <div className={styles.switch} role="group" aria-label="Что показать">
+          <div className={styles.switch} role="group" aria-label="What to show">
             <button type="button" aria-pressed={mode === 'photo'} onClick={() => setMode('photo')}>
-              Фото
+              Photo
             </button>
             <button type="button" aria-pressed={mode === 'map'} onClick={() => setMode('map')}>
-              Карта
+              Map
             </button>
           </div>
         )}
@@ -42,11 +42,11 @@ export function CaptureCompare({ jobId }: { jobId: string }) {
         style={{ aspectRatio: String(ratio), maxWidth: `${Math.round(MAX_HEIGHT_PX * ratio)}px` }}
       >
         {photoFailed ? (
-          <div className={styles.missing}>Кадр съёмки недоступен</div>
+          <div className={styles.missing}>The capture photo is not available</div>
         ) : (
           <img
             src={packageFileUrl(jobId, 'frame.jpg')}
-            alt="Кадр съёмки этого участка"
+            alt="This place as the capture camera saw it"
             hidden={mode === 'map'}
             onError={() => setPhotoFailed(true)}
           />
@@ -56,10 +56,10 @@ export function CaptureCompare({ jobId }: { jobId: string }) {
 
       <p className={styles.note}>
         {isPending
-          ? 'Загружаем данные о камере…'
+          ? 'Loading the camera position…'
           : camera
-            ? 'Карта показана с той же камеры, что и фото. Совпадают очертания — карта собрана верно.'
-            : 'Для этой сборки нет данных о камере, поэтому показано только фото.'}
+            ? 'The map is drawn from the same camera as the photo. If the outlines match, the map is right.'
+            : 'This build has no camera position, so only the photo is shown.'}
       </p>
     </section>
   )
@@ -89,12 +89,12 @@ function MapFromCapture({ jobId, camera }: { jobId: string; camera: CaptureCamer
     }
   }, [jobId, camera])
 
-  if (failed) return <div className={styles.missing}>Карта не загрузилась</div>
+  if (failed) return <div className={styles.missing}>The map did not load</div>
   return (
     <canvas
       ref={canvasRef}
       className={styles.canvas}
-      aria-label="Карта с той же камеры, что и фото"
+      aria-label="The map from the same camera as the photo"
     />
   )
 }

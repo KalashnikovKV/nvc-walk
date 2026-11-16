@@ -9,21 +9,25 @@ function toMetrics(metrics: JobMetrics): Metric[] {
   const [width, depth] = metrics.zone_m
   return [
     {
-      name: 'Видимая модель',
+      name: 'Visual mesh',
       value: formatCount(metrics.visual_triangles),
-      limit: 'до 50 000 треугольников',
+      limit: 'up to 50,000 triangles',
     },
     {
-      name: 'Опора',
+      name: 'Collision mesh',
       value: formatCount(metrics.collision_triangles),
-      limit: `${share}% от видимой модели · до 25%, от 100 граней`,
+      limit: `${share}% of the visual mesh · up to 25%, at least 100 faces`,
     },
-    { name: 'Файл видимой модели', value: formatFileSize(metrics.map_bytes), limit: 'до 25 МБ' },
-    { name: 'Файл опоры', value: formatFileSize(metrics.collision_bytes), limit: 'до 8 МБ' },
+    { name: 'Visual mesh file', value: formatFileSize(metrics.map_bytes), limit: 'up to 25 MB' },
     {
-      name: 'Зона',
-      value: `${formatMeters(width)} × ${formatMeters(depth)} м`,
-      limit: 'как снял датчик',
+      name: 'Collision mesh file',
+      value: formatFileSize(metrics.collision_bytes),
+      limit: 'up to 8 MB',
+    },
+    {
+      name: 'Zone',
+      value: `${formatMeters(width)} × ${formatMeters(depth)} m`,
+      limit: 'as measured by the sensor',
     },
   ]
 }

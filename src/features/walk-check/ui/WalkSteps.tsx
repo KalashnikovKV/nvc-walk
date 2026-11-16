@@ -4,9 +4,9 @@ import styles from './WalkCheck.module.css'
 
 const MARK: Record<WalkStepState, string> = { todo: '', done: '✓', failed: '✕' }
 const SPOKEN: Record<WalkStepState, string> = {
-  todo: 'не выполнено',
-  done: 'выполнено',
-  failed: 'не пройдено',
+  todo: 'not done yet',
+  done: 'done',
+  failed: 'failed',
 }
 
 /** The walk acceptance as a checklist that closes step by step. */
@@ -14,7 +14,7 @@ export function WalkSteps({ steps }: { steps: WalkStep[] }) {
   return (
     <section className={styles.steps} aria-labelledby="walk-steps-title">
       <h2 id="walk-steps-title" className={styles.stepsTitle}>
-        Проверка ходьбой
+        What to check
       </h2>
       <ul className={styles.stepList} aria-live="polite">
         {steps.map((step) => (

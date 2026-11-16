@@ -9,7 +9,7 @@ const UNAUTHORIZED = 401
 
 export function RequireSession() {
   const session = useSessionQuery()
-  if (session.isPending) return <Loading label="Проверяем вход…" />
+  if (session.isPending) return <Loading label="Checking your sign-in…" />
   if (session.error instanceof ApiError && session.error.status === UNAUTHORIZED) {
     return <Navigate to={routes.login()} replace />
   }

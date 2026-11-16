@@ -31,17 +31,24 @@ docker run -p 8080:80 -e NVC_API_URL=http://host.docker.internal:8000 nvc-walk
 The full local stack (Postgres, API, worker, this client) is `docker compose up` in
 `../neuralVideoCartography`.
 
-Sign in: `nvc-service login-link` prints a one-time link; it opens a confirmation page and signs in
-only on «Войти».
+Sign in: the login page shows a QR code and an 8-character code; scan it (or type the code) in the
+NVC Capture app on the phone and approve the browser there. Reviewers open the link from
+`nvc-service test-link` and build one of the sample captures in their own workspace. The service
+team's one-time link (`nvc-service login-link`) opens a confirmation page and signs in only on
+**Sign in**.
+
+Routes: `/login` · `/maps` (My maps, _Add capture_ dialog for phone sessions, samples for
+reviewers) · `/maps/:id` (report, package download) · `/maps/:id/walk` · `/auth/confirm`.
+Old `/jobs…` addresses redirect to `/maps…`.
 
 ## Structure — Feature-Sliced Design
 
 ```text
 src/
 ├── app/        providers, router + session guard, global styles
-├── pages/      one slice per route: login, auth-confirm, jobs, job-report, job-walk, upload, error
+├── pages/      one slice per route: sign-in, auth-confirm, maps, map-report, map-walk, error
 ├── widgets/    app-layout
-├── features/   upload-bundle, filter-jobs, walk-check, capture-compare, redeem-login
+├── features/   pair-computer, add-capture, sample-captures, sign-out, filter-jobs, walk-check, capture-compare, redeem-login
 ├── entities/   job (types, queries, table, metrics), session
 └── shared/     api client + generated schema, routes, format, UI kit
 ```

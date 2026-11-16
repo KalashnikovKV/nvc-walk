@@ -1,0 +1,36 @@
+import { Link } from 'react-router'
+import styles from './Breadcrumbs.module.css'
+
+export type Crumb = { label: string; to?: string }
+
+/**
+ * Where the page sits: My maps › Map of 3 Nov, 17:03 › Walk check. The first crumb carries a
+ * back arrow, so the way back is always at the top left of the page.
+ */
+export function Breadcrumbs({ items }: { items: Crumb[] }) {
+  return (
+    <nav className={styles.nav} aria-label="Breadcrumb">
+      <ol className={styles.list}>
+        {items.map((item, index) => {
+          const last = index === items.length - 1
+          return (
+            <li key={`${item.label}-${index}`} className={styles.item}>
+              {item.to && !last ? (
+                <Link to={item.to} className={styles.link}>
+                  {index === 0 && (
+                    <span className={styles.arrow} aria-hidden="true">
+                      ‹
+                    </span>
+                  )}
+                  {item.label}
+                </Link>
+              ) : (
+                <span aria-current={last ? 'page' : undefined}>{item.label}</span>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </nav>
+  )
+}

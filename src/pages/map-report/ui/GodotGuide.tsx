@@ -1,0 +1,27 @@
+import styles from './GodotGuide.module.css'
+
+export function GodotGuide() {
+  return (
+    <details className={styles.guide}>
+      <summary>How to open the map in Godot</summary>
+      <ol>
+        <li>Unzip the package into your Godot 4 project: both GLB files appear in FileSystem.</li>
+        <li>
+          Drag <code>map.glb</code> into the scene: this is the visual mesh.
+        </li>
+        <li>
+          Double-click <code>collision.glb</code>, select the mesh in Advanced Import Settings, turn
+          on Physics → Generate with Shape Type: Trimesh, then Reimport.
+        </li>
+        <li>
+          Add <code>collision.glb</code> to the same scene and hide its mesh: the character walks on
+          it.
+        </li>
+        <li>
+          Sizes are in sensor meters with Y up (see <code>manifest.json</code>). Choose the
+          character scale yourself.
+        </li>
+      </ol>
+    </details>
+  )
+}

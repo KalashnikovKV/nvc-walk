@@ -17,12 +17,11 @@ export function RedeemLogin({ token, onSignedIn }: { token: string; onSignedIn: 
   return (
     <div className={styles.panel}>
       <Alert tone="info">
-        Входите, только если эту ссылку открыла кнопка «Открыть в браузере» на вашем телефоне.
-        Ссылка, присланная кем-то другим, откроет чужие задания, и ваши съёмки уйдут к нему.
+        This one-time link was issued by the NVC Maps team. Continue only if you asked them for it.
       </Alert>
       {spent && (
         <Alert tone="error">
-          Ссылка уже открыта или истекла. Нажмите «Открыть в браузере» на телефоне ещё раз.
+          This link has already been used or has expired. Ask the NVC Maps team for a new one.
         </Alert>
       )}
       {redeem.error && !spent && <QueryError error={redeem.error} />}
@@ -31,7 +30,7 @@ export function RedeemLogin({ token, onSignedIn }: { token: string; onSignedIn: 
           disabled={redeem.isPending || spent}
           onClick={() => redeem.mutate(token, { onSuccess: onSignedIn })}
         >
-          Войти
+          Continue
         </Button>
       </div>
     </div>

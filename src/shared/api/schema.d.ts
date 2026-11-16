@@ -24,7 +24,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/links": {
+    "/api/pairings": {
         parameters: {
             query?: never;
             header?: never;
@@ -34,14 +34,114 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Login Link
-         * @description One-time browser link for «Открыть в браузере»: works once, for 10 minutes.
+         * Start Pairing
+         * @description The login page asks to connect this computer: a QR code and a code, for 2 minutes.
          *
-         *     The link opens a confirmation page; only its POST to /api/auth/redeem signs in, so a
-         *     link sent by someone else cannot log the browser into their account by itself.
+         *     The secret that will take the session goes into an httpOnly cookie of this browser;
+         *     the QR code and the code only point the phone at this pairing.
          */
-        post: operations["login_link_api_links_post"];
+        post: operations["start_pairing_api_pairings_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pairings/claim": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Claim Pairing
+         * @description The login page asks whether the phone approved; the answer signs this browser in.
+         */
+        post: operations["claim_pairing_api_pairings_claim_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pairings/inspect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Inspect Pairing
+         * @description The phone app shows which computer asks before the user approves.
+         */
+        post: operations["inspect_pairing_api_pairings_inspect_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/pairings/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Pairing
+         * @description The user agreed on the phone: the computer behind this code gets this phone's maps.
+         */
+        post: operations["approve_pairing_api_pairings_approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/computers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Computers
+         * @description Computers signed in to this phone's maps, for Settings → Connected computers.
+         */
+        get: operations["list_computers_api_computers_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/computers/{computer_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Disconnect Computer
+         * @description Sign a computer out from the phone.
+         */
+        delete: operations["disconnect_computer_api_computers__computer_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -78,7 +178,11 @@ export interface paths {
         get: operations["session_info_api_session_get"];
         put?: never;
         post?: never;
-        delete?: never;
+        /**
+         * Sign Out
+         * @description End this browser's session; signing out twice is not an error.
+         */
+        delete: operations["sign_out_api_session_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -99,7 +203,10 @@ export interface paths {
         put?: never;
         /**
          * Create Job
-         * @description Queue a capture bundle (zip). The same bundle again returns the existing job.
+         * @description Queue a capture bundle (zip).
+         *
+         *     The same bundle again returns the existing job; after a service error it queues that job
+         *     again. A capture that failed on its own merits keeps its reason: it needs a new capture.
          */
         post: operations["create_job_api_jobs_post"];
         delete?: never;
@@ -145,16 +252,53 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/samples": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Samples
+         * @description Captures recorded with the phone app that a reviewer can build without a phone.
+         */
+        get: operations["list_samples_api_samples_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/samples/{sample_id}/build": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Build Sample
+         * @description Copy a sample capture into the reviewer's workspace and queue its build.
+         */
+        post: operations["build_sample_api_samples__sample_id__build_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /** Body_create_job_api_jobs_post */
         Body_create_job_api_jobs_post: {
-            /**
-             * Bundle
-             * Format: binary
-             */
+            /** Bundle */
             bundle: string;
         };
         /** BundleProblem */
@@ -167,6 +311,23 @@ export interface components {
         /** BundleRejected */
         BundleRejected: {
             detail: components["schemas"]["BundleProblem"];
+        };
+        /** Computer */
+        Computer: {
+            /** Id */
+            id: number;
+            /** Browser */
+            browser?: string | null;
+            /**
+             * Connected At
+             * Format: date-time
+             */
+            connected_at: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
         };
         /** DeviceKey */
         DeviceKey: {
@@ -202,11 +363,6 @@ export interface components {
             /** Finished At */
             finished_at?: string | null;
         };
-        /** LoginLink */
-        LoginLink: {
-            /** Url */
-            url: string;
-        };
         /** Metrics */
         Metrics: {
             /** Visual Triangles */
@@ -234,6 +390,52 @@ export interface components {
              */
             warnings: string[];
         };
+        /**
+         * Pairing
+         * @description What the login page shows: the QR code text and the code to type instead.
+         */
+        Pairing: {
+            /** Qr */
+            qr: string;
+            /** Code */
+            code: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+        };
+        /**
+         * PairingKey
+         * @description What the phone app read: the QR code text or the typed code (exactly one).
+         */
+        PairingKey: {
+            /** Qr */
+            qr?: string | null;
+            /** Code */
+            code?: string | null;
+        };
+        /**
+         * PairingRequest
+         * @description The computer that waits for approval, as the phone shows it before the user agrees.
+         */
+        PairingRequest: {
+            /** Browser */
+            browser: string;
+            /**
+             * Requested At
+             * Format: date-time
+             */
+            requested_at: string;
+        };
+        /** PairingStatus */
+        PairingStatus: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "expired" | "connected";
+        };
         /** Problem */
         Problem: {
             /** Detail */
@@ -244,13 +446,33 @@ export interface components {
             /** Token */
             token: string;
         };
+        /**
+         * SampleCapture
+         * @description A capture recorded with the phone app that a reviewer can build in their workspace.
+         */
+        SampleCapture: {
+            /** Id */
+            id: number;
+            /** Label */
+            label: string;
+            /** Note */
+            note?: string | null;
+            /** Duration Sec */
+            duration_sec?: number | null;
+            /** Depth Frames */
+            depth_frames: number;
+            /** Size Bytes */
+            size_bytes: number;
+            /** Job Id */
+            job_id?: string | null;
+        };
         /** Session */
         Session: {
             /**
              * Kind
              * @enum {string}
              */
-            kind: "device" | "reference";
+            kind: "device" | "reference" | "guest";
             /** Can Upload */
             can_upload: boolean;
         };
@@ -262,6 +484,10 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+            /** Input */
+            input?: unknown;
+            /** Context */
+            ctx?: Record<string, never>;
         };
     };
     responses: never;
@@ -301,11 +527,11 @@ export interface operations {
             };
         };
     };
-    login_link_api_links_post: {
+    start_pairing_api_pairings_post: {
         parameters: {
             query?: never;
             header?: {
-                authorization?: string | null;
+                "user-agent"?: string | null;
             };
             path?: never;
             cookie?: never;
@@ -318,11 +544,93 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["LoginLink"];
+                    "application/json": components["schemas"]["Pairing"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit or active job quota */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    claim_pairing_api_pairings_claim_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingStatus"];
+                };
+            };
+            /** @description Rate limit or active job quota */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    inspect_pairing_api_pairings_inspect_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairingKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PairingRequest"];
                 };
             };
             /** @description No session and no device key */
             401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such job for this caller */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -346,6 +654,155 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    approve_pairing_api_pairings_approve_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PairingKey"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No session and no device key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such job for this caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit or active job quota */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    list_computers_api_computers_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Computer"][];
+                };
+            };
+            /** @description No session and no device key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    disconnect_computer_api_computers__computer_id__delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                computer_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description No session and no device key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such job for this caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -436,6 +893,24 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    sign_out_api_session_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -678,6 +1153,124 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_samples_api_samples_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SampleCapture"][];
+                };
+            };
+            /** @description No session and no device key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    build_sample_api_samples__sample_id__build_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sample_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description This sample was built here before */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Job"];
+                };
+            };
+            /** @description No session and no device key */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such job for this caller */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit or active job quota */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };

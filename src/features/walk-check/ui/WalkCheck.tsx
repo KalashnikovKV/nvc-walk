@@ -1,9 +1,6 @@
 import { useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link } from 'react-router'
 import { packageFileUrl } from '@/entities/job'
-import { routes } from '@/shared/config/routes'
 import { Alert } from '@/shared/ui/alert'
-import { buttonClassName } from '@/shared/ui/button'
 import { useWalk } from '../model/useWalk'
 import { walkSteps, walkVerdict } from '../model/walkCheck'
 import styles from './WalkCheck.module.css'
@@ -41,21 +38,23 @@ export function WalkCheck({ jobId, capture }: Props) {
             ref={canvasRef}
             className={styles.canvas}
             tabIndex={0}
-            aria-label="Карта с персонажем. Управление клавишами WASD или стрелками."
+            aria-label="Map with the character. Move with W A S D or the arrow keys."
           />
           <WalkHud state={walk} />
         </div>
-        {walk.status === 'error' && <Alert tone="error">Карта не загрузилась.</Alert>}
+        {walk.status === 'error' && (
+          <Alert tone="error">The map did not load. Reload the page to try again.</Alert>
+        )}
         <WalkSteps steps={walkSteps(check)} />
         {verdict && <Alert tone={verdict.tone}>{verdict.text}</Alert>}
       </div>
-      <aside className={styles.panel} aria-label="Проверка карты">
+      <aside className={styles.panel} aria-label="Map check">
         {capture}
         <p className={styles.note}>
-          Масштаб под игру выбирает разработчик, который импортирует пакет.
+          The game developer chooses the scale when importing the package.
         </p>
         <label className={styles.height}>
-          Рост персонажа (показ): {heightCm} см
+          Character height (view only): {heightCm} cm
           <input
             type="range"
             min={HEIGHT_CM.min}
@@ -64,9 +63,6 @@ export function WalkCheck({ jobId, capture }: Props) {
             onChange={(event) => setHeightCm(Number(event.target.value))}
           />
         </label>
-        <Link className={buttonClassName('secondary')} to={routes.job(jobId)}>
-          Назад к отчёту
-        </Link>
       </aside>
     </div>
   )

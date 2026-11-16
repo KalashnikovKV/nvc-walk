@@ -34,11 +34,264 @@
         }
       }
     },
-    "/api/links": {
+    "/api/pairings": {
       "post": {
-        "summary": "Login Link",
-        "description": "One-time browser link for «Открыть в браузере»: works once, for 10 minutes.\n\nThe link opens a confirmation page; only its POST to /api/auth/redeem signs in, so a\nlink sent by someone else cannot log the browser into their account by itself.",
-        "operationId": "login_link_api_links_post",
+        "summary": "Start Pairing",
+        "description": "The login page asks to connect this computer: a QR code and a code, for 2 minutes.\n\nThe secret that will take the session goes into an httpOnly cookie of this browser;\nthe QR code and the code only point the phone at this pairing.",
+        "operationId": "start_pairing_api_pairings_post",
+        "parameters": [
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Pairing"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or active job quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pairings/claim": {
+      "post": {
+        "summary": "Claim Pairing",
+        "description": "The login page asks whether the phone approved; the answer signs this browser in.",
+        "operationId": "claim_pairing_api_pairings_claim_post",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingStatus"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or active job quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pairings/inspect": {
+      "post": {
+        "summary": "Inspect Pairing",
+        "description": "The phone app shows which computer asks before the user approves.",
+        "operationId": "inspect_pairing_api_pairings_inspect_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairingKey"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PairingRequest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session and no device key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such job for this caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or active job quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/pairings/approve": {
+      "post": {
+        "summary": "Approve Pairing",
+        "description": "The user agreed on the phone: the computer behind this code gets this phone's maps.",
+        "operationId": "approve_pairing_api_pairings_approve_post",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PairingKey"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No session and no device key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such job for this caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or active job quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/computers": {
+      "get": {
+        "summary": "List Computers",
+        "description": "Computers signed in to this phone's maps, for Settings → Connected computers.",
+        "operationId": "list_computers_api_computers_get",
         "parameters": [
           {
             "name": "authorization",
@@ -58,12 +311,16 @@
           }
         ],
         "responses": {
-          "201": {
+          "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/LoginLink"
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Computer"
+                  },
+                  "title": "Response List Computers Api Computers Get"
                 }
               }
             }
@@ -78,8 +335,67 @@
               }
             }
           },
-          "429": {
-            "description": "Rate limit or active job quota",
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/computers/{computer_id}": {
+      "delete": {
+        "summary": "Disconnect Computer",
+        "description": "Sign a computer out from the phone.",
+        "operationId": "disconnect_computer_api_computers__computer_id__delete",
+        "parameters": [
+          {
+            "name": "computer_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Computer Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No session and no device key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such job for this caller",
             "content": {
               "application/json": {
                 "schema": {
@@ -207,12 +523,22 @@
             }
           }
         }
+      },
+      "delete": {
+        "summary": "Sign Out",
+        "description": "End this browser's session; signing out twice is not an error.",
+        "operationId": "sign_out_api_session_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        }
       }
     },
     "/api/jobs": {
       "post": {
         "summary": "Create Job",
-        "description": "Queue a capture bundle (zip). The same bundle again returns the existing job.",
+        "description": "Queue a capture bundle (zip).\n\nThe same bundle again returns the existing job; after a service error it queues that job\nagain. A capture that failed on its own merits keeps its reason: it needs a new capture.",
         "operationId": "create_job_api_jobs_post",
         "parameters": [
           {
@@ -572,6 +898,173 @@
           }
         }
       }
+    },
+    "/api/samples": {
+      "get": {
+        "summary": "List Samples",
+        "description": "Captures recorded with the phone app that a reviewer can build without a phone.",
+        "operationId": "list_samples_api_samples_get",
+        "parameters": [
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SampleCapture"
+                  },
+                  "title": "Response List Samples Api Samples Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session and no device key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/samples/{sample_id}/build": {
+      "post": {
+        "summary": "Build Sample",
+        "description": "Copy a sample capture into the reviewer's workspace and queue its build.",
+        "operationId": "build_sample_api_samples__sample_id__build_post",
+        "parameters": [
+          {
+            "name": "sample_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Sample Id"
+            }
+          },
+          {
+            "name": "authorization",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "This sample was built here before",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Job"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No session and no device key",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such job for this caller",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit or active job quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -580,7 +1073,7 @@
         "properties": {
           "bundle": {
             "type": "string",
-            "format": "binary",
+            "contentMediaType": "application/octet-stream",
             "title": "Bundle"
           }
         },
@@ -622,6 +1115,42 @@
           "detail"
         ],
         "title": "BundleRejected"
+      },
+      "Computer": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "browser": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Browser"
+          },
+          "connected_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Connected At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "connected_at",
+          "expires_at"
+        ],
+        "title": "Computer"
       },
       "DeviceKey": {
         "properties": {
@@ -734,19 +1263,6 @@
         ],
         "title": "Job"
       },
-      "LoginLink": {
-        "properties": {
-          "url": {
-            "type": "string",
-            "title": "Url"
-          }
-        },
-        "type": "object",
-        "required": [
-          "url"
-        ],
-        "title": "LoginLink"
-      },
       "Metrics": {
         "properties": {
           "visual_triangles": {
@@ -825,6 +1341,100 @@
         ],
         "title": "Metrics"
       },
+      "Pairing": {
+        "properties": {
+          "qr": {
+            "type": "string",
+            "title": "Qr"
+          },
+          "code": {
+            "type": "string",
+            "title": "Code"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "qr",
+          "code",
+          "expires_at"
+        ],
+        "title": "Pairing",
+        "description": "What the login page shows: the QR code text and the code to type instead."
+      },
+      "PairingKey": {
+        "properties": {
+          "qr": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Qr"
+          },
+          "code": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Code"
+          }
+        },
+        "type": "object",
+        "title": "PairingKey",
+        "description": "What the phone app read: the QR code text or the typed code (exactly one)."
+      },
+      "PairingRequest": {
+        "properties": {
+          "browser": {
+            "type": "string",
+            "title": "Browser"
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Requested At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "browser",
+          "requested_at"
+        ],
+        "title": "PairingRequest",
+        "description": "The computer that waits for approval, as the phone shows it before the user agrees."
+      },
+      "PairingStatus": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "expired",
+              "connected"
+            ],
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "PairingStatus"
+      },
       "Problem": {
         "properties": {
           "detail": {
@@ -851,13 +1461,76 @@
         ],
         "title": "RedeemLink"
       },
+      "SampleCapture": {
+        "properties": {
+          "id": {
+            "type": "integer",
+            "title": "Id"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "duration_sec": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Sec"
+          },
+          "depth_frames": {
+            "type": "integer",
+            "title": "Depth Frames"
+          },
+          "size_bytes": {
+            "type": "integer",
+            "title": "Size Bytes"
+          },
+          "job_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Job Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "label",
+          "depth_frames",
+          "size_bytes"
+        ],
+        "title": "SampleCapture",
+        "description": "A capture recorded with the phone app that a reviewer can build in their workspace."
+      },
       "Session": {
         "properties": {
           "kind": {
             "type": "string",
             "enum": [
               "device",
-              "reference"
+              "reference",
+              "guest"
             ],
             "title": "Kind"
           },
@@ -896,6 +1569,13 @@
           "type": {
             "type": "string",
             "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
           }
         },
         "type": "object",
