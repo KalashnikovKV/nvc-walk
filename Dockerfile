@@ -17,5 +17,6 @@ COPY deploy/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /web/dist /usr/share/nginx/html
 # The entrypoint puts the container's DNS servers in NGINX_LOCAL_RESOLVERS (nginx.conf.template).
 ENV NVC_API_URL=http://api:8000 \
-    NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1
+    NGINX_ENTRYPOINT_LOCAL_RESOLVERS=1 \
+    NVC_TRUSTED_PROXY=127.0.0.1/32
 EXPOSE 8080
