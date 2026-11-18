@@ -1,0 +1,53 @@
+import { Link, useParams } from 'react-router'
+import {
+  Alert,
+  AlertTone,
+  Breadcrumbs,
+  buttonClassName,
+  ButtonVariant,
+  JobGate,
+  PageHeader,
+  type LoadedJob,
+} from '@/components'
+import { JobStatus, mapTitle } from '@/data'
+import { routes } from '@/navigation/routes'
+import { STAND_SECONDS } from '@/res'
+import { CaptureCompare } from './CaptureCompare'
+import { WalkCheck } from './WalkCheck'
+
+/** Walk a ready map with a character, next to the capture photo (US-4.1–4.3). */
+export function WalkScreen() {
+  const { jobId = '' } = useParams()
+  return <JobGate jobId={jobId}>{(loaded) => <Walk {...loaded} />}</JobGate>
+}
+
+function Walk({ job }: LoadedJob) {
+  const crumbs = [
+    { label: 'My maps', to: routes.maps() },
+    { label: mapTitle(job), to: routes.map(job.id) },
+    { label: 'Walk check' },
+  ]
+  if (job.status !== JobStatus.Success) {
+    return (
+      <>
+        <Breadcrumbs items={crumbs} />
+        <Alert tone={AlertTone.Info}>The walk check opens when the map is ready.</Alert>
+        <p>
+          <Link className={buttonClassName(ButtonVariant.Secondary)} to={routes.map(job.id)}>
+            Back to the map
+          </Link>
+        </p>
+      </>
+    )
+  }
+  return (
+    <>
+      <Breadcrumbs items={crumbs} />
+      <PageHeader title="Walk check">
+        Move with W A S D or the arrow keys, drag to look around. The character has to stand on the
+        map for {STAND_SECONDS} seconds and walk across it from edge to edge.
+      </PageHeader>
+      <WalkCheck jobId={job.id} capture={<CaptureCompare jobId={job.id} />} />
+    </>
+  )
+}

@@ -1,0 +1,140 @@
+// @vitest-environment node
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Pairing, PairingService, PairingState, PairingStatus } from '@/data'
+import { PairingSession } from '@/data/pairing'
+import { logger } from '@/utils'
+
+const POLL_MS = 2000
+
+const pairing = (code: string): Pairing => ({
+  code,
+  qr: `nvcmaps://pair?s=${code}`,
+  expires_at: '2026-11-16T12:02:00Z',
+})
+
+/** The service answers the claims in turn, then keeps saying "pending". */
+function fakeService(answers: PairingStatus['status'][]) {
+  let started = 0
+  return {
+    start: vi.fn(async () => pairing(`CODE${++started}`)),
+    claim: vi.fn(async (): Promise<PairingStatus> => ({ status: answers.shift() ?? 'pending' })),
+    qrImage: vi.fn(async (text: string) => `data:image/png;qr=${text}`),
+  } satisfies PairingService
+}
+
+/** Lets the pending promises of a step settle without running the next timer. */
+const settle = () => vi.advanceTimersByTimeAsync(0)
+
+describe('PairingSession', () => {
+  let states: PairingState[]
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.spyOn(logger, 'error').mockImplementation(() => {})
+    states = []
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+    vi.restoreAllMocks()
+  })
+
+  it('shows a code, asks every two seconds and reports the approval', async () => {
+    const service = fakeService(['pending', 'connected'])
+    new PairingSession((state) => states.push(state), service, POLL_MS).start()
+
+    await settle()
+    expect(states.at(-1)).toEqual({
+      kind: 'waiting',
+      code: 'CODE1',
+      qrImage: 'data:image/png;qr=nvcmaps://pair?s=CODE1',
+      expiresAt: Date.parse('2026-11-16T12:02:00Z'),
+    })
+    expect(service.claim).not.toHaveBeenCalled()
+
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    expect(service.claim).toHaveBeenCalledTimes(1)
+    expect(states.at(-1)?.kind).toBe('waiting')
+
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    expect(states.at(-1)).toEqual({ kind: 'connected' })
+  })
+
+  it('replaces an expired code without showing an error', async () => {
+    const service = fakeService(['expired'])
+    new PairingSession((state) => states.push(state), service, POLL_MS).start()
+
+    await settle()
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+
+    expect(service.start).toHaveBeenCalledTimes(2)
+    expect(states.map((state) => state.kind)).toEqual(['waiting', 'waiting'])
+    expect(states.at(-1)).toMatchObject({ code: 'CODE2' })
+  })
+
+  it('reports a failed call as an error', async () => {
+    const service = fakeService([])
+    service.claim.mockRejectedValueOnce(new Error('Cannot reach NVC Maps.'))
+    new PairingSession((state) => states.push(state), service, POLL_MS).start()
+
+    await settle()
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+
+    expect(states.at(-1)).toEqual({ kind: 'error', error: new Error('Cannot reach NVC Maps.') })
+    expect(logger.error).toHaveBeenCalledWith(
+      'Connecting this computer failed',
+      new Error('Cannot reach NVC Maps.'),
+    )
+  })
+
+  it('turns a failure that is not an Error into one', async () => {
+    const service = fakeService([])
+    service.start.mockRejectedValueOnce('no code')
+    new PairingSession((state) => states.push(state), service, POLL_MS).start()
+
+    await settle()
+
+    expect(states.at(-1)).toEqual({ kind: 'error', error: new Error('no code') })
+  })
+
+  it('ignores answers that arrive after it was stopped', async () => {
+    // Stopped while the first code is on its way.
+    const starting = fakeService([])
+    const early = new PairingSession((state) => states.push(state), starting, POLL_MS)
+    early.start()
+    early.stop()
+    await settle()
+
+    // Stopped while a claim is on its way: neither its answer nor its failure is reported.
+    for (const answer of [
+      () => Promise.resolve({ status: 'connected' as const }),
+      () => Promise.reject(new Error('late')),
+    ]) {
+      const service = fakeService([])
+      const session = new PairingSession(() => {}, service, POLL_MS)
+      session.start()
+      await settle()
+      service.claim.mockImplementationOnce(() => {
+        session.stop()
+        return answer()
+      })
+      await vi.advanceTimersByTimeAsync(POLL_MS)
+    }
+
+    expect(states).toEqual([])
+    expect(logger.error).not.toHaveBeenCalled()
+  })
+
+  it('stops asking and stays quiet once stopped', async () => {
+    const service = fakeService(['connected'])
+    const session = new PairingSession((state) => states.push(state), service, POLL_MS)
+    session.start()
+    await settle()
+
+    session.stop()
+    await vi.advanceTimersByTimeAsync(POLL_MS * 3)
+
+    expect(service.claim).not.toHaveBeenCalled()
+    expect(states.map((state) => state.kind)).toEqual(['waiting'])
+  })
+})

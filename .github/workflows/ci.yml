@@ -8,6 +8,10 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+# The checks only read the code: the workflow token gets no write access.
+permissions:
+  contents: read
+
 # Node 22 — the same as the web stage of the neuralVideoCartography Dockerfile.
 jobs:
   check:
@@ -27,8 +31,8 @@ jobs:
         run: npm run lint
       - name: Format
         run: npm run format:check
-      - name: Test
-        run: npm test
+      - name: Test (fails below 100 % coverage)
+        run: npm run test:coverage
 
   build:
     name: Build

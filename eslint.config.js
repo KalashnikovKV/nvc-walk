@@ -2,32 +2,40 @@ import js from '@eslint/js'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
 import reactRefresh from 'eslint-plugin-react-refresh'
+import { defineConfig } from 'eslint/config'
 import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
-// Feature-Sliced Design: a layer imports only the layers below it, never a sibling slice,
-// and another slice only through its public API (index.ts).
-const LAYERS = ['shared', 'entities', 'features', 'widgets', 'pages', 'app']
-const SLICED = new Set(['entities', 'features', 'widgets', 'pages'])
+// Layers from the bottom up, as in the Coinchecker layout: a layer imports only the layers
+// below it, and another layer only through its index.ts.
+const LAYERS = ['res', 'utils', 'data', 'components', 'screens', 'navigation']
 
-function fsdBoundaries(layer) {
+// Deep imports allowed on purpose: data/hooks and data/scene stay out of the data barrel, so
+// three.js, Rapier and the QR library do not reach the first bundle; links import
+// navigation/routes directly, because the router imports the components that hold the links.
+const ALLOWED_DEEP = ['data/hooks', 'data/scene', 'navigation/routes']
+const LINKS = 'navigation/routes'
+
+function layerRules(layer) {
   const above = LAYERS.slice(LAYERS.indexOf(layer) + 1)
+  // The router imports the error screen eagerly and the other screens lazily.
+  const deep = layer === 'navigation' ? [...ALLOWED_DEEP, 'screens/[^/]+'] : ALLOWED_DEEP
   const patterns = [
     {
-      group: [...SLICED].map((sliced) => `@/${sliced}/*/**`),
-      message: 'Import another slice through its public API: @/<layer>/<slice>.',
+      regex: `^@/(?!(${deep.join('|')})$)[^/]+/.+`,
+      message: 'Import another layer through its index.ts, e.g. @/components or @/data.',
+    },
+    {
+      regex: `^@/${layer}(/.*)?$`,
+      message: `Inside ${layer} import with a relative path.`,
     },
   ]
   if (above.length > 0) {
+    // Components and screens link to screens through navigation/routes.
+    const links = layer === 'components' || layer === 'screens' ? `(?!${LINKS}$)` : ''
     patterns.push({
-      group: above.flatMap((upper) => [`@/${upper}`, `@/${upper}/**`]),
+      regex: `^@/${links}(${above.join('|')})(/.*)?$`,
       message: `${layer} may import only the layers below it.`,
-    })
-  }
-  if (SLICED.has(layer)) {
-    patterns.push({
-      group: [`@/${layer}/*`],
-      message: `Slices of ${layer} must not import each other; use a relative path inside a slice.`,
     })
   }
   return {
@@ -36,10 +44,10 @@ function fsdBoundaries(layer) {
   }
 }
 
-export default tseslint.config(
-  { ignores: ['dist', 'src/shared/api/schema.d.ts'] },
+export default defineConfig(
+  { ignores: ['dist', 'coverage', 'src/data/types/schema.d.ts'] },
   {
-    files: ['src/**/*.{ts,tsx}'],
+    files: ['src/**/*.{ts,tsx}', '__tests__/**/*.{ts,tsx}'],
     extends: [
       js.configs.recommended,
       ...tseslint.configs.recommended,
@@ -51,9 +59,12 @@ export default tseslint.config(
       ...reactHooks.configs.recommended.rules,
       'react-refresh/only-export-components': 'warn',
       '@typescript-eslint/consistent-type-imports': 'error',
+      'no-console': 'error',
     },
   },
-  ...LAYERS.map(fsdBoundaries),
+  // The logger is the one place that writes to the console.
+  { files: ['src/utils/logger.ts'], rules: { 'no-console': 'off' } },
+  ...LAYERS.map(layerRules),
   {
     files: ['*.{js,ts}'],
     extends: [js.configs.recommended, ...tseslint.configs.recommended],

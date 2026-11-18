@@ -1,0 +1,98 @@
+import { PAIRING_POLL_MS, PAIRING_QR_SIZE_PX } from '@/res'
+import { logger } from '@/utils'
+import { api } from './api'
+import { PairingClaim, PairingStep, type PairingService, type PairingState } from './types'
+
+/** The service calls and the QR drawing of a real pairing; a test passes its own. */
+const pairingService: PairingService = {
+  start: () => api.pairing.start(),
+  claim: () => api.pairing.claim(),
+  // Loaded only when the sign-in page draws a code, so the library stays out of the first bundle.
+  qrImage: async (text) => {
+    const { default: QRCode } = await import('qrcode')
+    return QRCode.toDataURL(text, {
+      errorCorrectionLevel: 'M',
+      margin: 1,
+      width: PAIRING_QR_SIZE_PX,
+    })
+  },
+}
+
+/**
+ * One attempt to connect this computer to a phone: ask the service for a code, then ask every
+ * few seconds whether the phone approved it. An expired code (2 minutes) is replaced by a new
+ * one, so the user never sees an "expired" error.
+ *
+ * The secret that takes the session stays in an httpOnly cookie the page cannot read; the QR
+ * code and the code only tell the phone which computer asks. No React here: the whole flow is
+ * tested with fake timers.
+ */
+export class PairingSession {
+  private readonly onChange: (state: PairingState) => void
+  private readonly service: PairingService
+  private readonly pollMs: number
+  private timer: ReturnType<typeof setTimeout> | undefined
+  private stopped = false
+
+  constructor(
+    onChange: (state: PairingState) => void,
+    service: PairingService = pairingService,
+    pollMs: number = PAIRING_POLL_MS,
+  ) {
+    this.onChange = onChange
+    this.service = service
+    this.pollMs = pollMs
+  }
+
+  start(): void {
+    void this.requestCode()
+  }
+
+  /** No more calls and no more state changes, e.g. when the page is left. */
+  stop(): void {
+    this.stopped = true
+    clearTimeout(this.timer)
+  }
+
+  private async requestCode(): Promise<void> {
+    try {
+      const pairing = await this.service.start()
+      const qrImage = await this.service.qrImage(pairing.qr)
+      if (this.stopped) return
+      this.onChange({
+        kind: PairingStep.Waiting,
+        code: pairing.code,
+        qrImage,
+        expiresAt: Date.parse(pairing.expires_at),
+      })
+      this.scheduleClaim()
+    } catch (error) {
+      this.fail(error)
+    }
+  }
+
+  private scheduleClaim(): void {
+    this.timer = setTimeout(() => void this.claim(), this.pollMs)
+  }
+
+  private async claim(): Promise<void> {
+    try {
+      const { status } = await this.service.claim()
+      if (this.stopped) return
+      if (status === PairingClaim.Connected) this.onChange({ kind: PairingStep.Connected })
+      else if (status === PairingClaim.Expired) await this.requestCode()
+      else this.scheduleClaim()
+    } catch (error) {
+      this.fail(error)
+    }
+  }
+
+  private fail(error: unknown): void {
+    if (this.stopped) return
+    logger.error('Connecting this computer failed', error)
+    this.onChange({
+      kind: PairingStep.Error,
+      error: error instanceof Error ? error : new Error(String(error)),
+    })
+  }
+}

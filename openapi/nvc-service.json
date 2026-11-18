@@ -600,7 +600,7 @@
             }
           },
           "403": {
-            "description": "Test link sessions cannot upload",
+            "description": "Only a phone session adds captures",
             "content": {
               "application/json": {
                 "schema": {

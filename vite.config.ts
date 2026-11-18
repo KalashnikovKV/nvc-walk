@@ -17,7 +17,15 @@ export default defineConfig({
   build: { target: 'es2022' },
   test: {
     environment: 'jsdom',
-    setupFiles: ['./src/shared/test/setup.ts'],
+    setupFiles: ['./__tests__/setup.ts'],
     css: { modules: { classNameStrategy: 'non-scoped' } },
+    coverage: {
+      provider: 'v8',
+      include: ['src/**/*.{ts,tsx}'],
+      // Generated types, and files with types or re-exports only: nothing in them runs.
+      exclude: ['src/data/types/schema.d.ts', 'src/**/*.types.ts', 'src/**/index.ts'],
+      reporter: ['text', 'html'],
+      thresholds: { statements: 100, branches: 100, functions: 100, lines: 100 },
+    },
   },
 })

@@ -1,0 +1,212 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter, Route, Routes } from 'react-router'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type * as Utils from '@/utils'
+import {
+  Alert,
+  AlertTone,
+  AppLayout,
+  Breadcrumbs,
+  Button,
+  ButtonVariant,
+  Dialog,
+  Loading,
+  PageHeader,
+  QueryError,
+  StatusBadge,
+} from '@/components'
+import { api, ApiError, queryKeys } from '@/data'
+import { reloadPage } from '@/utils'
+import { renderWithProviders, testQueryClient, session } from '../helpers'
+
+vi.mock('@/utils', async (original) => ({
+  ...(await original<typeof Utils>()),
+  reloadPage: vi.fn(),
+}))
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.mocked(reloadPage).mockClear()
+})
+
+describe('Alert', () => {
+  it('interrupts a screen reader only for an error', () => {
+    render(
+      <>
+        <Alert tone={AlertTone.Error}>Failed</Alert>
+        <Alert tone={AlertTone.Success}>Done</Alert>
+        <Alert tone={AlertTone.Info}>Building</Alert>
+      </>,
+    )
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Failed')
+    expect(screen.getAllByRole('status').map((node) => node.textContent)).toEqual([
+      'Done',
+      'Building',
+    ])
+  })
+})
+
+describe('Button', () => {
+  it('is a plain button unless told otherwise, and keeps extra classes', () => {
+    render(
+      <>
+        <Button>Primary</Button>
+        <Button variant={ButtonVariant.Secondary} className="wide" type="submit">
+          Secondary
+        </Button>
+      </>,
+    )
+
+    const primary = screen.getByRole('button', { name: 'Primary' })
+    expect(primary).toHaveAttribute('type', 'button')
+    expect(primary).toHaveClass('primary')
+    const secondary = screen.getByRole('button', { name: 'Secondary' })
+    expect(secondary).toHaveAttribute('type', 'submit')
+    expect(secondary).toHaveClass('secondary', 'wide')
+  })
+})
+
+describe('Loading, PageHeader, StatusBadge', () => {
+  it('say what is loading, title the page and name the status', () => {
+    render(
+      <>
+        <Loading label="Loading your maps…" />
+        <PageHeader title="My maps">Maps of your places.</PageHeader>
+        <PageHeader title="Walk check" />
+        <StatusBadge status="running" />
+      </>,
+    )
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your maps…')
+    expect(screen.getByRole('heading', { name: 'My maps' })).toBeInTheDocument()
+    expect(screen.getByText('Maps of your places.')).toBeInTheDocument()
+    expect(
+      screen.getByRole('heading', { name: 'Walk check' }).parentElement?.children,
+    ).toHaveLength(1)
+    expect(screen.getByText('Building')).toHaveClass('running')
+  })
+})
+
+describe('Breadcrumbs', () => {
+  it('links every crumb with an address and marks the page the user is on', () => {
+    render(
+      <MemoryRouter>
+        <Breadcrumbs
+          items={[
+            { label: 'My maps', to: '/maps' },
+            { label: 'Section' },
+            { label: 'Map of 3 Nov', to: '/maps/job_1' },
+            { label: 'Walk check' },
+          ]}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: /My maps/ })).toHaveTextContent('‹My maps')
+    expect(screen.getByRole('link', { name: 'Map of 3 Nov' })).toHaveAttribute(
+      'href',
+      '/maps/job_1',
+    )
+    expect(screen.getByText('Section')).not.toHaveAttribute('aria-current')
+    expect(screen.getByText('Walk check')).toHaveAttribute('aria-current', 'page')
+  })
+})
+
+describe('Dialog', () => {
+  it('opens as a modal with its content, and closes with × or Esc', () => {
+    const onClose = vi.fn()
+    const view = (open: boolean) => (
+      <Dialog open={open} title="Add a capture file" onClose={onClose}>
+        <p>Content</p>
+      </Dialog>
+    )
+    const { rerender } = render(view(false))
+    const dialog = screen.getByRole('dialog', { hidden: true }) as HTMLDialogElement
+
+    expect(dialog.open).toBe(false)
+    expect(screen.queryByText('Content')).not.toBeInTheDocument()
+
+    rerender(view(true))
+    expect(dialog.open).toBe(true)
+    expect(screen.getByRole('dialog', { name: 'Add a capture file' })).toBeInTheDocument()
+    expect(screen.getByText('Content')).toBeInTheDocument()
+    rerender(view(true))
+    expect(dialog.open).toBe(true)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(onClose).toHaveBeenCalledTimes(1)
+
+    // Esc closes the native dialog itself; the component is told through its close event.
+    rerender(view(false))
+    expect(dialog.open).toBe(false)
+    expect(onClose).toHaveBeenCalledTimes(2)
+  })
+})
+
+describe('QueryError', () => {
+  it('shows the words of the service and both ways out', () => {
+    const onRetry = vi.fn()
+    render(<QueryError error={new ApiError(404, 'This map was not found.')} onRetry={onRetry} />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('This map was not found.')
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    expect(onRetry).toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Reload page' }))
+    expect(reloadPage).toHaveBeenCalled()
+  })
+
+  it('keeps technical errors to itself and offers no retry without one', () => {
+    render(<QueryError error={new TypeError('x is undefined')} />)
+
+    expect(screen.getByRole('alert')).toHaveTextContent('Something went wrong.')
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
+  })
+})
+
+describe('AppLayout', () => {
+  const renderLayout = (kind?: 'device' | 'guest') => {
+    const client = testQueryClient()
+    if (kind) client.setQueryData(queryKeys.session, session(kind))
+    else vi.spyOn(api.session, 'get').mockRejectedValue(new ApiError(401, 'Not signed in.'))
+    return renderWithProviders(
+      <Routes>
+        <Route element={<AppLayout />}>
+          <Route path="/maps" element={<p>Maps</p>} />
+          <Route path="/login" element={<p>Sign-in page</p>} />
+        </Route>
+      </Routes>,
+      '/maps',
+      client,
+    )
+  }
+
+  it('says who is signed in, how long data is kept, and signs out to the sign-in page', async () => {
+    vi.spyOn(api.session, 'end').mockResolvedValue()
+    const { client } = renderLayout('device')
+
+    expect(screen.getByText('Signed in with your phone')).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('kept for 90 days')
+    expect(screen.getByRole('link', { name: 'NVC Maps' })).toHaveAttribute('href', '/maps')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByText('Sign-in page')).toBeInTheDocument()
+    expect(api.session.end).toHaveBeenCalled()
+    expect(client.getQueryData(queryKeys.session)).toBeUndefined()
+  })
+
+  it('tells a reviewer about the workspace and its 7 days', () => {
+    renderLayout('guest')
+
+    expect(screen.getByText('Reviewer workspace')).toBeInTheDocument()
+    expect(screen.getByRole('contentinfo')).toHaveTextContent('deleted after 7 days')
+  })
+
+  it('offers no sign-out to a browser that is not signed in', async () => {
+    renderLayout()
+
+    await waitFor(() => expect(api.session.get).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()
+  })
+})

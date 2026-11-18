@@ -10,9 +10,10 @@ RUN npm ci
 COPY . .
 RUN npm run build
 
-FROM nginx:1.27-alpine
+# Runs as the nginx user, not root, so it listens on 8080.
+FROM nginxinc/nginx-unprivileged:1.30-alpine
 COPY deploy/nginx.conf.template /etc/nginx/templates/default.conf.template
 COPY deploy/security-headers.conf /etc/nginx/snippets/security-headers.conf
 COPY --from=build /web/dist /usr/share/nginx/html
 ENV NVC_API_URL=http://api:8000
-EXPOSE 80
+EXPOSE 8080

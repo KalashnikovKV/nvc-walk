@@ -1,0 +1,233 @@
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import type * as Scene from '@/data/scene'
+import { api, type CaptureCamera, type WalkProgress, type WalkState } from '@/data'
+import { renderFromCapture, useWalk } from '@/data/scene'
+import { parseCaptureCamera } from '@/data/scene/captureCamera'
+import { MapFromCapture } from '@/screens/WalkScreen/MapFromCapture'
+import { WalkHud } from '@/screens/WalkScreen/WalkHud'
+import { logger } from '@/utils'
+import { job, renderApp, session } from '../helpers'
+
+// The GPU side is covered in data/scene; here the screens get a walk the test controls.
+vi.mock('@/data/scene', async (original) => ({
+  ...(await original<typeof Scene>()),
+  useWalk: vi.fn(),
+  renderFromCapture: vi.fn(),
+}))
+
+const FRAME = {
+  width: 960,
+  height: 1280,
+  vertical_fov_deg: 70.9,
+  camera_to_map: [
+    [1, 0, 0, 0],
+    [0, 1, 0, 0.5],
+    [0, 0, 1, 0.5],
+    [0, 0, 0, 1],
+  ],
+}
+const camera = parseCaptureCamera(FRAME) as CaptureCamera
+const progress = (overrides: Partial<WalkProgress> = {}): WalkProgress => ({
+  grounded: true,
+  groundedFor: 6,
+  fell: false,
+  crossed: true,
+  ...overrides,
+})
+const walkIs = (state: WalkState) => vi.mocked(useWalk).mockReturnValue(state)
+const signedIn = () => vi.spyOn(api.session, 'get').mockResolvedValue(session('device'))
+
+afterEach(() => {
+  vi.restoreAllMocks()
+  vi.mocked(useWalk).mockReset()
+  vi.mocked(renderFromCapture).mockReset()
+})
+
+describe('WalkScreen', () => {
+  it('walks a ready map: the files of this job, the checklist, the verdict, the height', async () => {
+    signedIn()
+    vi.spyOn(api.jobs, 'get').mockResolvedValue(job())
+    vi.spyOn(api.jobs, 'captureFrame').mockResolvedValue(null)
+    walkIs({ status: 'ready', progress: progress() })
+
+    renderApp('/maps/job_1/walk')
+
+    expect(await screen.findByRole('heading', { name: 'Walk check' })).toBeInTheDocument()
+    expect(vi.mocked(useWalk).mock.calls.at(-1)?.slice(1)).toEqual([
+      {
+        mapUrl: '/api/jobs/job_1/files/map.glb',
+        collisionUrl: '/api/jobs/job_1/files/collision.glb',
+      },
+      0.11,
+    ])
+    expect(screen.getByText('crossed edge to edge ✓')).toBeInTheDocument()
+    expect(screen.getByText('on the surface · 0:06')).toBeInTheDocument()
+    expect(screen.getAllByText(/— done$/)).toHaveLength(3)
+    expect(screen.getByRole('status')).toHaveTextContent(/passed|ready|walk/i)
+    expect(screen.getByRole('link', { name: /Map of 3 Nov/ })).toHaveAttribute(
+      'href',
+      '/maps/job_1',
+    )
+
+    fireEvent.change(screen.getByRole('slider'), { target: { value: '20' } })
+    expect(screen.getByText(/Character height \(view only\): 20 cm/)).toBeInTheDocument()
+    expect(vi.mocked(useWalk).mock.calls.at(-1)?.[2]).toBe(0.2)
+
+    expect(
+      await screen.findByText('This build has no camera position, so only the photo is shown.'),
+    ).toBeInTheDocument()
+  })
+
+  it('opens only for a map that is ready', async () => {
+    signedIn()
+    vi.spyOn(api.jobs, 'get').mockResolvedValue(job({ status: 'running' }))
+
+    renderApp('/maps/job_1/walk')
+
+    expect(
+      await screen.findByText('The walk check opens when the map is ready.'),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Back to the map' })).toHaveAttribute(
+      'href',
+      '/maps/job_1',
+    )
+    expect(useWalk).not.toHaveBeenCalled()
+  })
+
+  it('says the map did not load, and a fall fails the check', async () => {
+    signedIn()
+    vi.spyOn(api.jobs, 'get').mockResolvedValue(job())
+    vi.spyOn(api.jobs, 'captureFrame').mockResolvedValue(null)
+    walkIs({ status: 'error' })
+
+    const { router } = renderApp('/maps/job_1/walk')
+    expect(await screen.findByText(/The map did not load. Reload the page/)).toBeInTheDocument()
+    expect(screen.getByText('the map did not load')).toBeInTheDocument()
+    expect(screen.getAllByText(/— not done yet$/)).toHaveLength(3)
+
+    walkIs({ status: 'ready', progress: progress({ fell: true, grounded: false }) })
+    await act(() => router.navigate('/maps/job_1'))
+    await act(() => router.navigate('/maps/job_1/walk'))
+    expect(await screen.findByText('fell through the surface')).toBeInTheDocument()
+    expect(screen.getByText(/— failed$/)).toBeInTheDocument()
+    expect(screen.getByRole('alert')).toBeInTheDocument()
+  })
+})
+
+describe('WalkHud', () => {
+  it('says what the character is doing in every state', () => {
+    const text = (state: WalkState) => {
+      const { container, unmount } = render(<WalkHud state={state} />)
+      const lines = Array.from(container.querySelectorAll('li'), (item) => item.textContent)
+      unmount()
+      return lines
+    }
+
+    expect(text({ status: 'loading' })).toEqual([
+      'character',
+      'loading the map',
+      'size is for viewing only',
+    ])
+    expect(text({ status: 'ready', progress: null })[1]).toBe('in the air')
+    expect(
+      text({ status: 'ready', progress: progress({ grounded: false, crossed: false }) })[1],
+    ).toBe('in the air')
+  })
+})
+
+describe('CaptureCompare', () => {
+  const open = async () => {
+    signedIn()
+    vi.spyOn(api.jobs, 'get').mockResolvedValue(job())
+    walkIs({ status: 'loading' })
+    renderApp('/maps/job_1/walk')
+    await screen.findByRole('heading', { name: 'Compare with the real place' })
+  }
+
+  it('lays the map drawn from the capture camera over the photo', async () => {
+    let answer: (frame: unknown) => void = () => {}
+    vi.spyOn(api.jobs, 'captureFrame').mockReturnValue(
+      new Promise((resolve) => {
+        answer = resolve
+      }),
+    )
+    const view = { dispose: vi.fn() }
+    vi.mocked(renderFromCapture).mockResolvedValue(view)
+    await open()
+
+    expect(screen.getByText('Loading the camera position…')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Map' })).not.toBeInTheDocument()
+    const photo = screen.getByRole('img', { name: 'This place as the capture camera saw it' })
+    expect(photo).toHaveAttribute('src', '/api/jobs/job_1/files/frame.jpg')
+    // Until the camera is known the frame keeps the usual 4:3 of a photo.
+    expect(photo.parentElement).toHaveStyle({ maxWidth: '560px' })
+
+    await act(async () => answer(FRAME))
+    expect(await screen.findByText(/drawn from the same camera as the photo/)).toBeInTheDocument()
+    expect(photo.parentElement).toHaveStyle({ maxWidth: '315px' })
+    expect(screen.getByRole('button', { name: 'Photo' })).toHaveAttribute('aria-pressed', 'true')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }))
+    expect(photo).not.toBeVisible()
+    expect(screen.getByLabelText('The map from the same camera as the photo')).toBeInTheDocument()
+    await waitFor(() =>
+      expect(renderFromCapture).toHaveBeenCalledWith(
+        expect.any(HTMLCanvasElement),
+        '/api/jobs/job_1/files/map.glb',
+        expect.objectContaining({ width: 960, height: 1280 }),
+        expect.any(AbortSignal),
+      ),
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Photo' }))
+    expect(photo).toBeVisible()
+    await waitFor(() => expect(view.dispose).toHaveBeenCalledTimes(1))
+  })
+
+  it('says so when the photo is not available', async () => {
+    vi.spyOn(api.jobs, 'captureFrame').mockResolvedValue(null)
+    await open()
+
+    fireEvent.error(screen.getByRole('img', { name: 'This place as the capture camera saw it' }))
+
+    expect(screen.getByText('The capture photo is not available')).toBeInTheDocument()
+  })
+})
+
+describe('MapFromCapture', () => {
+  it('says the map did not load, and logs why', async () => {
+    const log = vi.spyOn(logger, 'error').mockImplementation(() => {})
+    const error = new Error('404')
+    vi.mocked(renderFromCapture).mockRejectedValue(error)
+
+    render(<MapFromCapture jobId="job_1" camera={camera} />)
+
+    expect(await screen.findByText('The map did not load')).toBeInTheDocument()
+    expect(log).toHaveBeenCalledWith('The map from the capture camera did not load', error)
+  })
+
+  it('frees a map that finished loading after the panel was closed, and stays quiet', async () => {
+    const log = vi.spyOn(logger, 'error').mockImplementation(() => {})
+    const view = { dispose: vi.fn() }
+    let loaded: (value: typeof view) => void = () => {}
+    vi.mocked(renderFromCapture).mockReturnValueOnce(
+      new Promise((resolve) => {
+        loaded = resolve
+      }),
+    )
+    render(<MapFromCapture jobId="job_1" camera={camera} />).unmount()
+    await act(async () => loaded(view))
+    expect(view.dispose).toHaveBeenCalledTimes(1)
+
+    let failed: (error: unknown) => void = () => {}
+    vi.mocked(renderFromCapture).mockReturnValueOnce(
+      new Promise((_resolve, reject) => {
+        failed = reject
+      }),
+    )
+    render(<MapFromCapture jobId="job_1" camera={camera} />).unmount()
+    await act(async () => failed(new Error('aborted')))
+    expect(log).not.toHaveBeenCalled()
+  })
+})
