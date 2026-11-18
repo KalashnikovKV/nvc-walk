@@ -7,24 +7,33 @@ server {
     # Every request but a capture upload is a small JSON object.
     client_max_body_size 64k;
 
-    # The service sets its own security headers on these answers.
+    # The service's address is looked up again every 10 s, through the container's own DNS
+    # (Docker's 127.0.0.11 in a compose network): a recreated API container gets a new address,
+    # and nginx must not keep the old one.
+    resolver ${NGINX_LOCAL_RESOLVERS} valid=10s ipv6=off;
+    set $api ${NVC_API_URL};
+
+    # The service sets its own security headers on these answers and logs nginx's request id,
+    # so one request can be followed through both.
     # nginx is the edge: the service gets the address that connected here, never the one a
     # client wrote into X-Forwarded-For itself (the service keys its rate limits on it).
     location /api/ {
-        proxy_pass ${NVC_API_URL};
+        proxy_pass $api;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-ID $request_id;
         proxy_read_timeout 300s;
     }
 
     # Captures up to 400 MB, streamed to the service as they arrive.
     location = /api/jobs {
         client_max_body_size 401m;
-        proxy_pass ${NVC_API_URL};
+        proxy_pass $api;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-ID $request_id;
         proxy_request_buffering off;
         proxy_read_timeout 300s;
     }
@@ -32,10 +41,11 @@ server {
     # The reviewer link: its token is a credential, so the address is not logged.
     location /t/ {
         access_log off;
-        proxy_pass ${NVC_API_URL};
+        proxy_pass $api;
         proxy_set_header Host $host;
         proxy_set_header X-Forwarded-For $remote_addr;
         proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Request-ID $request_id;
     }
 
     # Hashed file names: safe to cache for a year.
