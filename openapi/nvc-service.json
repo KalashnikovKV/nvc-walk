@@ -1,15 +1,30 @@
 {
   "openapi": "3.1.0",
   "info": {
-    "title": "NVC Maps",
-    "version": "0.1.0"
+    "title": "NVC Maps API",
+    "summary": "Turn a phone capture of a place into a game map package and fetch it.",
+    "description": "The job service of NVC Maps. The phone app sends a capture of a place (video, camera poses,\nLiDAR depth); the service queues it, a worker builds a map package from it (`map.glb`,\n`collision.glb`, `manifest.json`, `bounds.json`, `report.json`), and the phone or a signed-in\nbrowser reads the result.\n\n**Access.** There are no accounts. The phone registers once and sends its device key as a\nBearer token. A browser signs in with a session cookie that it gets by showing a QR code that\nthe phone approves. Reviewers get a workspace with sample captures from the reviewer link.\n\n**Errors** are JSON: `{\"detail\": \"<what happened and what to do>\"}`; the text is meant for\nthe user. A rejected bundle has `{\"detail\": {\"message\": ..., \"missing\": [...]}}`.\n\n**Limits.** 429 when a rate limit or the quota of three maps in progress is reached; an\nupload is at most 400 MB.\n\nGuides, concepts and runnable examples: `docs/api/` in the repository.\n",
+    "version": "1.0.0"
   },
+  "servers": [
+    {
+      "url": "https://nvc-maps.polandcentral.cloudapp.azure.com",
+      "description": "Azure, switched on for reviews"
+    },
+    {
+      "url": "http://localhost:8000",
+      "description": "The local stack: docker compose up"
+    }
+  ],
   "paths": {
     "/api/devices": {
       "post": {
+        "tags": [
+          "Devices"
+        ],
         "summary": "Register Device",
-        "description": "Phone registration: the device key is returned once and kept on the phone.",
-        "operationId": "register_device_api_devices_post",
+        "description": "Phone registration: the device key is returned once and kept on the phone.\n\nThe key is the phone's only credential: the service keeps its hash, so a lost key cannot\nbe shown again. 10 registrations an hour per address.",
+        "operationId": "register_device",
         "responses": {
           "201": {
             "description": "Successful Response",
@@ -22,23 +37,34 @@
             }
           },
           "429": {
-            "description": "Rate limit or active job quota",
+            "description": "Rate limit reached",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "detail": "Too many requests. Try again in a few minutes."
+                    }
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/pairings": {
       "post": {
+        "tags": [
+          "Sign-in"
+        ],
         "summary": "Start Pairing",
         "description": "The login page asks to connect this computer: a QR code and a code, for 2 minutes.\n\nThe secret that will take the session goes into an httpOnly cookie of this browser;\nthe QR code and the code only point the phone at this pairing.",
-        "operationId": "start_pairing_api_pairings_post",
+        "operationId": "start_pairing",
         "parameters": [
           {
             "name": "user-agent",
@@ -69,9 +95,16 @@
             }
           },
           "429": {
-            "description": "Rate limit or active job quota",
+            "description": "Rate limit reached",
             "content": {
               "application/json": {
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "detail": "Too many requests. Try again in a few minutes."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -88,14 +121,18 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/pairings/claim": {
       "post": {
+        "tags": [
+          "Sign-in"
+        ],
         "summary": "Claim Pairing",
-        "description": "The login page asks whether the phone approved; the answer signs this browser in.",
-        "operationId": "claim_pairing_api_pairings_claim_post",
+        "description": "The login page asks whether the phone approved; the answer signs this browser in.\n\n`pending` — ask again in 2 seconds; `connected` — the session cookie is set; `expired` —\nstart a new pairing. Without the pairing cookie the answer is `expired`.",
+        "operationId": "claim_pairing",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -106,52 +143,32 @@
                 }
               }
             }
-          },
-          "429": {
-            "description": "Rate limit or active job quota",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
           }
-        }
+        },
+        "security": [
+          {
+            "pairingCookie": []
+          }
+        ]
       }
     },
     "/api/pairings/inspect": {
       "post": {
+        "tags": [
+          "Sign-in"
+        ],
         "summary": "Inspect Pairing",
         "description": "The phone app shows which computer asks before the user approves.",
-        "operationId": "inspect_pairing_api_pairings_inspect_post",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
+        "operationId": "inspect_pairing",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PairingKey"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -164,32 +181,97 @@
               }
             }
           },
+          "400": {
+            "description": "Neither or both of qr and code, or not an NVC Maps code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "neither": {
+                    "value": {
+                      "detail": "Send either the QR code or the typed code."
+                    }
+                  },
+                  "foreign_qr": {
+                    "value": {
+                      "detail": "This is not an NVC Maps sign-in QR code."
+                    }
+                  },
+                  "bad_code": {
+                    "value": {
+                      "detail": "The code has 8 letters and digits, like KQ7P-4XHM."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No computer waits with this code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "wrong_code": {
+                    "value": {
+                      "detail": "This code is wrong or has expired. Refresh the page on the computer and try again."
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "No session and no device key",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
                 }
               }
             }
           },
-          "404": {
-            "description": "No such job for this caller",
+          "403": {
+            "description": "A browser session called an operation of the phone app",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "phone_only": {
+                    "value": {
+                      "detail": "Only the NVC Maps app on your phone can do this."
+                    }
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Rate limit or active job quota",
+            "description": "Rate limit reached",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "detail": "Too many requests. Try again in a few minutes."
+                    }
+                  }
                 }
               }
             }
@@ -204,45 +286,79 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "deviceKey": []
+          }
+        ]
       }
     },
     "/api/pairings/approve": {
       "post": {
+        "tags": [
+          "Sign-in"
+        ],
         "summary": "Approve Pairing",
         "description": "The user agreed on the phone: the computer behind this code gets this phone's maps.",
-        "operationId": "approve_pairing_api_pairings_approve_post",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
+        "operationId": "approve_pairing",
         "requestBody": {
-          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/PairingKey"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "204": {
             "description": "Successful Response"
+          },
+          "400": {
+            "description": "Neither or both of qr and code, or not an NVC Maps code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "neither": {
+                    "value": {
+                      "detail": "Send either the QR code or the typed code."
+                    }
+                  },
+                  "foreign_qr": {
+                    "value": {
+                      "detail": "This is not an NVC Maps sign-in QR code."
+                    }
+                  },
+                  "bad_code": {
+                    "value": {
+                      "detail": "The code has 8 letters and digits, like KQ7P-4XHM."
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No computer waits with this code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "wrong_code": {
+                    "value": {
+                      "detail": "This code is wrong or has expired. Refresh the page on the computer and try again."
+                    }
+                  }
+                }
+              }
+            }
           },
           "401": {
             "description": "No session and no device key",
@@ -250,26 +366,47 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
                 }
               }
             }
           },
-          "404": {
-            "description": "No such job for this caller",
+          "403": {
+            "description": "A browser session called an operation of the phone app",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "phone_only": {
+                    "value": {
+                      "detail": "Only the NVC Maps app on your phone can do this."
+                    }
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Rate limit or active job quota",
+            "description": "Rate limit reached",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "detail": "Too many requests. Try again in a few minutes."
+                    }
+                  }
                 }
               }
             }
@@ -284,43 +421,33 @@
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "deviceKey": []
+          }
+        ]
       }
     },
     "/api/computers": {
       "get": {
+        "tags": [
+          "Computers"
+        ],
         "summary": "List Computers",
         "description": "Computers signed in to this phone's maps, for Settings → Connected computers.",
-        "operationId": "list_computers_api_computers_get",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
+        "operationId": "list_computers",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/Computer"
                   },
-                  "title": "Response List Computers Api Computers Get"
+                  "type": "array",
+                  "title": "Response List Computers"
                 }
               }
             }
@@ -331,28 +458,55 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
                 }
               }
             }
           },
-          "422": {
-            "description": "Validation Error",
+          "403": {
+            "description": "A browser session called an operation of the phone app",
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                  "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "phone_only": {
+                    "value": {
+                      "detail": "Only the NVC Maps app on your phone can do this."
+                    }
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "deviceKey": []
+          }
+        ]
       }
     },
     "/api/computers/{computer_id}": {
       "delete": {
+        "tags": [
+          "Computers"
+        ],
         "summary": "Disconnect Computer",
-        "description": "Sign a computer out from the phone.",
-        "operationId": "disconnect_computer_api_computers__computer_id__delete",
+        "description": "Sign a computer out from the phone: its session ends at once.",
+        "operationId": "disconnect_computer",
+        "security": [
+          {
+            "deviceKey": []
+          }
+        ],
         "parameters": [
           {
             "name": "computer_id",
@@ -362,22 +516,6 @@
               "type": "integer",
               "title": "Computer Id"
             }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
           }
         ],
         "responses": {
@@ -388,6 +526,30 @@
             "description": "No session and no device key",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A browser session called an operation of the phone app",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "phone_only": {
+                    "value": {
+                      "detail": "Only the NVC Maps app on your phone can do this."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -395,9 +557,16 @@
             }
           },
           "404": {
-            "description": "No such job for this caller",
+            "description": "No such computer for this phone",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_connected": {
+                    "value": {
+                      "detail": "This computer is not connected."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -419,9 +588,12 @@
     },
     "/api/auth/redeem": {
       "post": {
+        "tags": [
+          "Sign-in"
+        ],
         "summary": "Redeem Login Link",
-        "description": "Trade a one-time link for a browser session cookie.",
-        "operationId": "redeem_login_link_api_auth_redeem_post",
+        "description": "Trade a one-time link for a browser session cookie.\n\nThe service team gets such links from `nvc-service login-link`; each works once, for\n10 minutes. The answer sets the `nvc_session` cookie.",
+        "operationId": "redeem_login_link",
         "requestBody": {
           "content": {
             "application/json": {
@@ -442,16 +614,30 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "spent": {
+                    "value": {
+                      "detail": "This sign-in link has already been used or has expired."
+                    }
+                  }
                 }
               }
             }
           },
           "429": {
-            "description": "Rate limit or active job quota",
+            "description": "Rate limit reached",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "detail": "Too many requests. Try again in a few minutes."
+                    }
+                  }
                 }
               }
             }
@@ -466,31 +652,18 @@
               }
             }
           }
-        }
+        },
+        "security": []
       }
     },
     "/api/session": {
       "get": {
-        "summary": "Session Info",
-        "operationId": "session_info_api_session_get",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
+        "tags": [
+          "Sign-in"
         ],
+        "summary": "Session Info",
+        "description": "Who is signed in: the phone's maps, the team's reference workspace or a reviewer's.",
+        "operationId": "session_info",
         "responses": {
           "200": {
             "description": "Successful Response",
@@ -508,54 +681,60 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "deviceKey": []
+          },
+          {
+            "browserSession": []
+          }
+        ]
       },
       "delete": {
+        "tags": [
+          "Sign-in"
+        ],
         "summary": "Sign Out",
         "description": "End this browser's session; signing out twice is not an error.",
-        "operationId": "sign_out_api_session_delete",
+        "operationId": "sign_out",
         "responses": {
           "204": {
             "description": "Successful Response"
           }
-        }
+        },
+        "security": [
+          {
+            "browserSession": []
+          }
+        ]
       }
     },
     "/api/jobs": {
       "post": {
+        "tags": [
+          "Jobs"
+        ],
         "summary": "Create Job",
         "description": "Queue a capture bundle (zip).\n\nThe same bundle again returns the existing job; after a service error it queues that job\nagain. A capture that failed on its own merits keeps its reason: it needs a new capture.",
-        "operationId": "create_job_api_jobs_post",
-        "parameters": [
+        "operationId": "create_job",
+        "security": [
           {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
+            "deviceKey": []
+          },
+          {
+            "browserSession": []
           }
         ],
         "requestBody": {
@@ -563,7 +742,7 @@
           "content": {
             "multipart/form-data": {
               "schema": {
-                "$ref": "#/components/schemas/Body_create_job_api_jobs_post"
+                "$ref": "#/components/schemas/Body_create_job"
               }
             }
           }
@@ -590,19 +769,68 @@
             }
           },
           "400": {
-            "description": "Bundle lacks parts",
+            "description": "Not a capture bundle, or it lacks parts",
             "content": {
               "application/json": {
+                "examples": {
+                  "missing_parts": {
+                    "value": {
+                      "detail": {
+                        "missing": [
+                          "LiDAR depth"
+                        ],
+                        "message": "The capture is missing: LiDAR depth."
+                      }
+                    }
+                  },
+                  "not_a_zip": {
+                    "value": {
+                      "detail": {
+                        "missing": [],
+                        "message": "This file is not a zip archive."
+                      }
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/BundleRejected"
                 }
               }
             }
           },
-          "403": {
-            "description": "Only a phone session adds captures",
+          "401": {
+            "description": "No device key or session",
             "content": {
               "application/json": {
+                "examples": {
+                  "no_credentials": {
+                    "value": {
+                      "detail": "Sign in to add a capture."
+                    }
+                  },
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A reviewer or reference workspace cannot add captures",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "not_a_phone": {
+                    "value": {
+                      "detail": "Captures are added from the NVC Maps app on a phone."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -613,16 +841,13 @@
             "description": "Bundle is too large",
             "content": {
               "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "No session and no device key",
-            "content": {
-              "application/json": {
+                "examples": {
+                  "too_large": {
+                    "value": {
+                      "detail": "The capture file is larger than 400 MB."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -630,9 +855,21 @@
             }
           },
           "429": {
-            "description": "Rate limit or active job quota",
+            "description": "Rate limit or the quota of maps in progress",
             "content": {
               "application/json": {
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "detail": "Too many requests. Try again in a few minutes."
+                    }
+                  },
+                  "busy": {
+                    "value": {
+                      "detail": "Three maps are already being built. Wait until one finishes."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -652,9 +889,20 @@
         }
       },
       "get": {
+        "tags": [
+          "Jobs"
+        ],
         "summary": "List Jobs",
-        "description": "Jobs of the caller, newest first.",
-        "operationId": "list_jobs_api_jobs_get",
+        "description": "Jobs of the caller, newest first.\n\nThe whole list in one answer: jobs are kept 90 days and a phone has a few dozen at most.\nWhile a map is being built the phone app asks every 5 seconds, the browser every 3.",
+        "operationId": "list_jobs",
+        "security": [
+          {
+            "deviceKey": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
         "parameters": [
           {
             "name": "status",
@@ -675,24 +923,10 @@
                   "type": "null"
                 }
               ],
+              "description": "Only the jobs with this status",
               "title": "Status"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
+            },
+            "description": "Only the jobs with this status"
           }
         ],
         "responses": {
@@ -705,7 +939,7 @@
                   "items": {
                     "$ref": "#/components/schemas/Job"
                   },
-                  "title": "Response List Jobs Api Jobs Get"
+                  "title": "Response List Jobs"
                 }
               }
             }
@@ -714,6 +948,13 @@
             "description": "No session and no device key",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -735,8 +976,20 @@
     },
     "/api/jobs/{job_id}": {
       "get": {
+        "tags": [
+          "Jobs"
+        ],
         "summary": "Get Job",
-        "operationId": "get_job_api_jobs__job_id__get",
+        "description": "One job of the caller; a job of another owner answers 404, like one that does not exist.",
+        "operationId": "get_job",
+        "security": [
+          {
+            "deviceKey": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
         "parameters": [
           {
             "name": "job_id",
@@ -744,24 +997,13 @@
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Job Id"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "description": "The id of the job, `job_` and 12 hex digits",
+              "examples": [
+                "job_78c2867cf325"
               ],
-              "title": "Authorization"
-            }
+              "title": "Job Id"
+            },
+            "description": "The id of the job, `job_` and 12 hex digits"
           }
         ],
         "responses": {
@@ -779,6 +1021,13 @@
             "description": "No session and no device key",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -789,6 +1038,13 @@
             "description": "No such job for this caller",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "detail": "This map was not found."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -810,9 +1066,20 @@
     },
     "/api/jobs/{job_id}/files/{name}": {
       "get": {
+        "tags": [
+          "Jobs"
+        ],
         "summary": "Job File",
-        "description": "Package files of a successful job; a failed job has nothing to download.",
-        "operationId": "job_file_api_jobs__job_id__files__name__get",
+        "description": "Package files of a successful job; a failed job has nothing to download.\n\n`package.zip` comes as an attachment named after the job. The files are the same for the\nlife of the job: they never change once it succeeded.",
+        "operationId": "job_file",
+        "security": [
+          {
+            "deviceKey": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
         "parameters": [
           {
             "name": "job_id",
@@ -820,8 +1087,13 @@
             "required": true,
             "schema": {
               "type": "string",
+              "description": "The id of the job, `job_` and 12 hex digits",
+              "examples": [
+                "job_78c2867cf325"
+              ],
               "title": "Job Id"
-            }
+            },
+            "description": "The id of the job, `job_` and 12 hex digits"
           },
           {
             "name": "name",
@@ -829,37 +1101,55 @@
             "required": true,
             "schema": {
               "type": "string",
-              "title": "Name"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
+              "description": "`map.glb`, `collision.glb`, `manifest.json`, `bounds.json`, `report.json` (the package), `package.zip` (the five in one archive), `frame.jpg` and `frame.json` (a photo of the place and its camera)",
+              "examples": [
+                "map.glb"
               ],
-              "title": "Authorization"
-            }
+              "title": "Name"
+            },
+            "description": "`map.glb`, `collision.glb`, `manifest.json`, `bounds.json`, `report.json` (the package), `package.zip` (the five in one archive), `frame.jpg` and `frame.json` (a photo of the place and its camera)"
           }
         ],
         "responses": {
           "200": {
-            "description": "Package file",
+            "description": "The file, with its media type",
             "content": {
-              "application/octet-stream": {}
+              "model/gltf-binary": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/zip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
             }
           },
           "409": {
             "description": "The job is not a success",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_ready": {
+                    "value": {
+                      "detail": "Only a ready map has a package to download."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -870,6 +1160,13 @@
             "description": "No session and no device key",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -877,9 +1174,21 @@
             }
           },
           "404": {
-            "description": "No such job for this caller",
+            "description": "No such job for this caller, or no such file",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "detail": "This map was not found."
+                    }
+                  },
+                  "no_file": {
+                    "value": {
+                      "detail": "There is no such file in the package."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -901,38 +1210,23 @@
     },
     "/api/samples": {
       "get": {
+        "tags": [
+          "Samples"
+        ],
         "summary": "List Samples",
         "description": "Captures recorded with the phone app that a reviewer can build without a phone.",
-        "operationId": "list_samples_api_samples_get",
-        "parameters": [
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
-            }
-          }
-        ],
+        "operationId": "list_samples",
         "responses": {
           "200": {
             "description": "Successful Response",
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "array",
                   "items": {
                     "$ref": "#/components/schemas/SampleCapture"
                   },
-                  "title": "Response List Samples Api Samples Get"
+                  "type": "array",
+                  "title": "Response List Samples"
                 }
               }
             }
@@ -943,38 +1237,61 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
+                },
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
                 }
               }
             }
           },
           "403": {
+            "description": "Not a reviewer workspace",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            },
-            "description": "Forbidden"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "not_a_reviewer": {
+                    "value": {
+                      "detail": "Sample captures are available with the reviewer link."
+                    }
+                  }
                 }
               }
             }
           }
-        }
+        },
+        "security": [
+          {
+            "deviceKey": []
+          },
+          {
+            "browserSession": []
+          }
+        ]
       }
     },
     "/api/samples/{sample_id}/build": {
       "post": {
+        "tags": [
+          "Samples"
+        ],
         "summary": "Build Sample",
-        "description": "Copy a sample capture into the reviewer's workspace and queue its build.",
-        "operationId": "build_sample_api_samples__sample_id__build_post",
+        "description": "Copy a sample capture into the reviewer's workspace and queue its build.\n\nA sample already built in this workspace answers 200 with that job instead of a new one.",
+        "operationId": "build_sample",
+        "security": [
+          {
+            "deviceKey": []
+          },
+          {
+            "browserSession": []
+          }
+        ],
         "parameters": [
           {
             "name": "sample_id",
@@ -983,22 +1300,6 @@
             "schema": {
               "type": "integer",
               "title": "Sample Id"
-            }
-          },
-          {
-            "name": "authorization",
-            "in": "header",
-            "required": false,
-            "schema": {
-              "anyOf": [
-                {
-                  "type": "string"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "title": "Authorization"
             }
           }
         ],
@@ -1027,6 +1328,30 @@
             "description": "No session and no device key",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Not a reviewer workspace",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "not_a_reviewer": {
+                    "value": {
+                      "detail": "Sample captures are available with the reviewer link."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1034,9 +1359,16 @@
             }
           },
           "404": {
-            "description": "No such job for this caller",
+            "description": "No such sample",
             "content": {
               "application/json": {
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "detail": "This sample capture was not found."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1044,9 +1376,21 @@
             }
           },
           "429": {
-            "description": "Rate limit or active job quota",
+            "description": "Rate limit or the quota of maps in progress",
             "content": {
               "application/json": {
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "detail": "Too many requests. Try again in a few minutes."
+                    }
+                  },
+                  "busy": {
+                    "value": {
+                      "detail": "Three maps are already being built. Wait until one finishes."
+                    }
+                  }
+                },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
                 }
@@ -1069,32 +1413,35 @@
   },
   "components": {
     "schemas": {
-      "Body_create_job_api_jobs_post": {
+      "Body_create_job": {
         "properties": {
           "bundle": {
             "type": "string",
             "contentMediaType": "application/octet-stream",
-            "title": "Bundle"
+            "title": "Bundle",
+            "description": "The capture as one zip: `video.mp4`, `poses.json`, `metadata.json` and `depth/index.json` with its depth frames, at the root or in one folder; up to 400 MB."
           }
         },
         "type": "object",
         "required": [
           "bundle"
         ],
-        "title": "Body_create_job_api_jobs_post"
+        "title": "Body_create_job"
       },
       "BundleProblem": {
         "properties": {
           "message": {
             "type": "string",
-            "title": "Message"
+            "title": "Message",
+            "description": "What is wrong, for the user"
           },
           "missing": {
             "items": {
               "type": "string"
             },
             "type": "array",
-            "title": "Missing"
+            "title": "Missing",
+            "description": "Missing parts: `video`, `camera poses`, `metadata`, `LiDAR depth`"
           }
         },
         "type": "object",
@@ -1114,13 +1461,15 @@
         "required": [
           "detail"
         ],
-        "title": "BundleRejected"
+        "title": "BundleRejected",
+        "description": "A capture bundle that is not a zip or lacks parts."
       },
       "Computer": {
         "properties": {
           "id": {
             "type": "integer",
-            "title": "Id"
+            "title": "Id",
+            "description": "Id for `DELETE /api/computers/{computer_id}`"
           },
           "browser": {
             "anyOf": [
@@ -1131,17 +1480,20 @@
                 "type": "null"
               }
             ],
-            "title": "Browser"
+            "title": "Browser",
+            "description": "Browser and system"
           },
           "connected_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Connected At"
+            "title": "Connected At",
+            "description": "When the phone approved it (UTC)"
           },
           "expires_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Expires At"
+            "title": "Expires At",
+            "description": "When its session ends by itself: after 7 days"
           }
         },
         "type": "object",
@@ -1150,20 +1502,36 @@
           "connected_at",
           "expires_at"
         ],
-        "title": "Computer"
+        "title": "Computer",
+        "description": "A browser signed in to the phone's maps.",
+        "examples": [
+          {
+            "browser": "Chrome on macOS",
+            "connected_at": "2026-11-19T10:00:30Z",
+            "expires_at": "2026-11-26T10:00:30Z",
+            "id": 12
+          }
+        ]
       },
       "DeviceKey": {
         "properties": {
           "device_key": {
             "type": "string",
-            "title": "Device Key"
+            "title": "Device Key",
+            "description": "43 URL-safe characters; send as `Authorization: Bearer <device key>`"
           }
         },
         "type": "object",
         "required": [
           "device_key"
         ],
-        "title": "DeviceKey"
+        "title": "DeviceKey",
+        "description": "The phone's credential, shown once.",
+        "examples": [
+          {
+            "device_key": "q8VZ3n0bA1xW7cT5mR2kLp9sYd4fHj6uEgNo-_iQtKc"
+          }
+        ]
       },
       "HTTPValidationError": {
         "properties": {
@@ -1182,7 +1550,8 @@
         "properties": {
           "id": {
             "type": "string",
-            "title": "Id"
+            "title": "Id",
+            "description": "`job_` and 12 hex digits"
           },
           "label": {
             "anyOf": [
@@ -1193,7 +1562,8 @@
                 "type": "null"
               }
             ],
-            "title": "Label"
+            "title": "Label",
+            "description": "Name of a sample capture; else null"
           },
           "status": {
             "type": "string",
@@ -1203,7 +1573,8 @@
               "success",
               "fail"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "`queued` → `running` → `success` or `fail`. A fail is final unless the service itself failed: then sending the same capture again queues this job again"
           },
           "method": {
             "anyOf": [
@@ -1214,7 +1585,8 @@
                 "type": "null"
               }
             ],
-            "title": "Method"
+            "title": "Method",
+            "description": "How the geometry was reconstructed"
           },
           "reason": {
             "anyOf": [
@@ -1225,7 +1597,8 @@
                 "type": "null"
               }
             ],
-            "title": "Reason"
+            "title": "Reason",
+            "description": "Why it failed and what to do, for the user; null otherwise"
           },
           "metrics": {
             "anyOf": [
@@ -1235,12 +1608,14 @@
               {
                 "type": "null"
               }
-            ]
+            ],
+            "description": "Present for a success"
           },
           "created_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Created At"
+            "title": "Created At",
+            "description": "When the capture was received (UTC)"
           },
           "finished_at": {
             "anyOf": [
@@ -1252,7 +1627,8 @@
                 "type": "null"
               }
             ],
-            "title": "Finished At"
+            "title": "Finished At",
+            "description": "When the build ended; null while queued or running"
           }
         },
         "type": "object",
@@ -1261,25 +1637,62 @@
           "status",
           "created_at"
         ],
-        "title": "Job"
+        "title": "Job",
+        "description": "A capture sent for building and its result.",
+        "examples": [
+          {
+            "created_at": "2026-11-15T11:14:27.964910Z",
+            "finished_at": "2026-11-15T11:14:38.995675Z",
+            "id": "job_4fb128116144",
+            "label": "S1 · Pillow on a sofa",
+            "method": "metric_depth_fusion",
+            "metrics": {
+              "collision_bytes": 47404,
+              "collision_triangles": 2557,
+              "coverage": 0.95,
+              "frame_count": 48,
+              "height_m": 0.228,
+              "map_bytes": 211184,
+              "visual_triangles": 10298,
+              "warnings": [],
+              "zone_m": [
+                0.8,
+                0.8
+              ]
+            },
+            "status": "success"
+          },
+          {
+            "created_at": "2026-11-15T11:04:55.008526Z",
+            "finished_at": "2026-11-15T11:05:14.035148Z",
+            "id": "job_6576ba86319f",
+            "label": "N1 · Broken camera poses",
+            "reason": "The camera poses are damaged or do not match the video. Scan the place again.",
+            "status": "fail"
+          }
+        ]
       },
       "Metrics": {
         "properties": {
           "visual_triangles": {
             "type": "integer",
-            "title": "Visual Triangles"
+            "title": "Visual Triangles",
+            "description": "Triangles of `map.glb`, at most 50 000"
           },
           "collision_triangles": {
             "type": "integer",
-            "title": "Collision Triangles"
+            "title": "Collision Triangles",
+            "description": "Triangles of `collision.glb`"
           },
           "map_bytes": {
             "type": "integer",
-            "title": "Map Bytes"
+            "title": "Map Bytes",
+            "description": "Size of `map.glb` in bytes, at most 25 MB"
           },
           "collision_bytes": {
             "type": "integer",
-            "title": "Collision Bytes"
+            "title": "Collision Bytes",
+            "description": "Size of `collision.glb` in bytes, at most 8 MB"
           },
           "zone_m": {
             "prefixItems": [
@@ -1293,11 +1706,13 @@
             "type": "array",
             "maxItems": 2,
             "minItems": 2,
-            "title": "Zone M"
+            "title": "Zone M",
+            "description": "Width and depth of the map zone, meters"
           },
           "height_m": {
             "type": "number",
-            "title": "Height M"
+            "title": "Height M",
+            "description": "Height of the geometry in the zone, meters"
           },
           "coverage": {
             "anyOf": [
@@ -1308,7 +1723,8 @@
                 "type": "null"
               }
             ],
-            "title": "Coverage"
+            "title": "Coverage",
+            "description": "Share of the recording the used frames cover, 0 to 1"
           },
           "frame_count": {
             "anyOf": [
@@ -1319,7 +1735,8 @@
                 "type": "null"
               }
             ],
-            "title": "Frame Count"
+            "title": "Frame Count",
+            "description": "Video frames used for the map"
           },
           "warnings": {
             "items": {
@@ -1327,6 +1744,7 @@
             },
             "type": "array",
             "title": "Warnings",
+            "description": "Quality notes that did not fail it",
             "default": []
           }
         },
@@ -1339,22 +1757,42 @@
           "zone_m",
           "height_m"
         ],
-        "title": "Metrics"
+        "title": "Metrics",
+        "description": "What the build produced; only a successful job has them.",
+        "examples": [
+          {
+            "collision_bytes": 47404,
+            "collision_triangles": 2557,
+            "coverage": 0.95,
+            "frame_count": 48,
+            "height_m": 0.228,
+            "map_bytes": 211184,
+            "visual_triangles": 10298,
+            "warnings": [],
+            "zone_m": [
+              0.8,
+              0.8
+            ]
+          }
+        ]
       },
       "Pairing": {
         "properties": {
           "qr": {
             "type": "string",
-            "title": "Qr"
+            "title": "Qr",
+            "description": "Text of the QR code; the phone app scans it"
           },
           "code": {
             "type": "string",
-            "title": "Code"
+            "title": "Code",
+            "description": "The same pairing as 8 letters and digits, to type"
           },
           "expires_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Expires At"
+            "title": "Expires At",
+            "description": "2 minutes after the start (UTC)"
           }
         },
         "type": "object",
@@ -1364,7 +1802,14 @@
           "expires_at"
         ],
         "title": "Pairing",
-        "description": "What the login page shows: the QR code text and the code to type instead."
+        "description": "What the login page shows: the QR code text and the code to type instead.",
+        "examples": [
+          {
+            "code": "KQ7P-4XHM",
+            "expires_at": "2026-11-19T10:02:00Z",
+            "qr": "nvcmaps://pair?s=Xk3vL9pQ2mN7rT1wY5zA8bC4dE6fG0hJ-u2Wq7Rs1Ke"
+          }
+        ]
       },
       "PairingKey": {
         "properties": {
@@ -1378,7 +1823,8 @@
                 "type": "null"
               }
             ],
-            "title": "Qr"
+            "title": "Qr",
+            "description": "Text of the scanned QR code"
           },
           "code": {
             "anyOf": [
@@ -1390,23 +1836,31 @@
                 "type": "null"
               }
             ],
-            "title": "Code"
+            "title": "Code",
+            "description": "The typed code, with or without the dash"
           }
         },
         "type": "object",
         "title": "PairingKey",
-        "description": "What the phone app read: the QR code text or the typed code (exactly one)."
+        "description": "What the phone app read: the QR code text or the typed code (exactly one).",
+        "examples": [
+          {
+            "code": "KQ7P-4XHM"
+          }
+        ]
       },
       "PairingRequest": {
         "properties": {
           "browser": {
             "type": "string",
-            "title": "Browser"
+            "title": "Browser",
+            "description": "Browser and system, from its User-Agent"
           },
           "requested_at": {
             "type": "string",
             "format": "date-time",
-            "title": "Requested At"
+            "title": "Requested At",
+            "description": "When the login page asked (UTC)"
           }
         },
         "type": "object",
@@ -1415,7 +1869,13 @@
           "requested_at"
         ],
         "title": "PairingRequest",
-        "description": "The computer that waits for approval, as the phone shows it before the user agrees."
+        "description": "The computer that waits for approval, as the phone shows it before the user agrees.",
+        "examples": [
+          {
+            "browser": "Chrome on macOS",
+            "requested_at": "2026-11-19T10:00:00Z"
+          }
+        ]
       },
       "PairingStatus": {
         "properties": {
@@ -1426,50 +1886,72 @@
               "expired",
               "connected"
             ],
-            "title": "Status"
+            "title": "Status",
+            "description": "`pending` — not approved yet; `connected` — signed in; `expired` — start again"
           }
         },
         "type": "object",
         "required": [
           "status"
         ],
-        "title": "PairingStatus"
+        "title": "PairingStatus",
+        "examples": [
+          {
+            "status": "connected"
+          }
+        ]
       },
       "Problem": {
         "properties": {
           "detail": {
             "type": "string",
-            "title": "Detail"
+            "title": "Detail",
+            "description": "The message, in English"
           }
         },
         "type": "object",
         "required": [
           "detail"
         ],
-        "title": "Problem"
+        "title": "Problem",
+        "description": "Every error answer: what happened and what to do, for the user.",
+        "examples": [
+          {
+            "detail": "This map was not found."
+          }
+        ]
       },
       "RedeemLink": {
         "properties": {
           "token": {
             "type": "string",
-            "title": "Token"
+            "maxLength": 200,
+            "title": "Token",
+            "description": "The token from the link `/auth/<token>`"
           }
         },
         "type": "object",
         "required": [
           "token"
         ],
-        "title": "RedeemLink"
+        "title": "RedeemLink",
+        "examples": [
+          {
+            "token": "Zr4m8QxN1vB6tY3kP0wL7cS9dF2gH5jA-_eUoIiRnTs"
+          }
+        ]
       },
       "SampleCapture": {
         "properties": {
           "id": {
             "type": "integer",
-            "title": "Id"
+            "title": "Id",
+            "description": "Id for `POST /api/samples/{sample_id}/build`"
           },
           "label": {
             "type": "string",
-            "title": "Label"
+            "title": "Label",
+            "description": "Short name"
           },
           "note": {
             "anyOf": [
@@ -1480,7 +1962,8 @@
                 "type": "null"
               }
             ],
-            "title": "Note"
+            "title": "Note",
+            "description": "What it shows and what to expect"
           },
           "duration_sec": {
             "anyOf": [
@@ -1491,15 +1974,18 @@
                 "type": "null"
               }
             ],
-            "title": "Duration Sec"
+            "title": "Duration Sec",
+            "description": "Length of the video, seconds"
           },
           "depth_frames": {
             "type": "integer",
-            "title": "Depth Frames"
+            "title": "Depth Frames",
+            "description": "LiDAR depth frames in the capture"
           },
           "size_bytes": {
             "type": "integer",
-            "title": "Size Bytes"
+            "title": "Size Bytes",
+            "description": "Size of the capture zip"
           },
           "job_id": {
             "anyOf": [
@@ -1510,7 +1996,8 @@
                 "type": "null"
               }
             ],
-            "title": "Job Id"
+            "title": "Job Id",
+            "description": "The reviewer's job built from it, if they started one"
           }
         },
         "type": "object",
@@ -1521,7 +2008,17 @@
           "size_bytes"
         ],
         "title": "SampleCapture",
-        "description": "A capture recorded with the phone app that a reviewer can build in their workspace."
+        "description": "A capture recorded with the phone app that a reviewer can build in their workspace.",
+        "examples": [
+          {
+            "depth_frames": 302,
+            "duration_sec": 30.0,
+            "id": 7,
+            "label": "S1 · Pillow on a sofa",
+            "note": "Recorded with the app: 30 s around an 80 × 80 cm zone with LiDAR depth. The service builds a walkable map.",
+            "size_bytes": 95082614
+          }
+        ]
       },
       "Session": {
         "properties": {
@@ -1532,11 +2029,13 @@
               "reference",
               "guest"
             ],
-            "title": "Kind"
+            "title": "Kind",
+            "description": "`device` — a phone's maps; `reference` — the team's reference workspace; `guest` — a reviewer workspace"
           },
           "can_upload": {
             "type": "boolean",
-            "title": "Can Upload"
+            "title": "Can Upload",
+            "description": "Whether this caller may send captures"
           }
         },
         "type": "object",
@@ -1544,7 +2043,14 @@
           "kind",
           "can_upload"
         ],
-        "title": "Session"
+        "title": "Session",
+        "description": "Who the caller is.",
+        "examples": [
+          {
+            "can_upload": true,
+            "kind": "device"
+          }
+        ]
       },
       "ValidationError": {
         "properties": {
@@ -1586,6 +2092,47 @@
         ],
         "title": "ValidationError"
       }
+    },
+    "securitySchemes": {
+      "pairingCookie": {
+        "type": "apiKey",
+        "description": "The secret of a sign-in in progress: an httpOnly cookie that `POST /api/pairings` sets on the sign-in page; only that browser can take the session.",
+        "in": "cookie",
+        "name": "nvc_pairing"
+      },
+      "deviceKey": {
+        "type": "http",
+        "description": "The device key of the NVC Maps app: `Authorization: Bearer <device key>`. `POST /api/devices` issues it once; the phone keeps it in the Keychain.",
+        "scheme": "bearer"
+      },
+      "browserSession": {
+        "type": "apiKey",
+        "description": "The session of a signed-in browser: an httpOnly cookie set by the QR sign-in (`POST /api/pairings/claim`), a one-time link or the reviewer link.",
+        "in": "cookie",
+        "name": "nvc_session"
+      }
     }
-  }
+  },
+  "tags": [
+    {
+      "name": "Devices",
+      "description": "The phone app registers once and gets its device key."
+    },
+    {
+      "name": "Sign-in",
+      "description": "A browser signs in by a QR code approved on the phone, a one-time team link or the reviewer link; the session lives in an httpOnly cookie."
+    },
+    {
+      "name": "Computers",
+      "description": "Browsers signed in to the phone's maps, seen from it."
+    },
+    {
+      "name": "Jobs",
+      "description": "A capture sent for building and its result: status, metrics, package files."
+    },
+    {
+      "name": "Samples",
+      "description": "Captures recorded with the phone app that a reviewer builds without one."
+    }
+  ]
 }

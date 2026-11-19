@@ -16,8 +16,11 @@ export interface paths {
         /**
          * Register Device
          * @description Phone registration: the device key is returned once and kept on the phone.
+         *
+         *     The key is the phone's only credential: the service keeps its hash, so a lost key cannot
+         *     be shown again. 10 registrations an hour per address.
          */
-        post: operations["register_device_api_devices_post"];
+        post: operations["register_device"];
         delete?: never;
         options?: never;
         head?: never;
@@ -40,7 +43,7 @@ export interface paths {
          *     The secret that will take the session goes into an httpOnly cookie of this browser;
          *     the QR code and the code only point the phone at this pairing.
          */
-        post: operations["start_pairing_api_pairings_post"];
+        post: operations["start_pairing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -59,8 +62,11 @@ export interface paths {
         /**
          * Claim Pairing
          * @description The login page asks whether the phone approved; the answer signs this browser in.
+         *
+         *     `pending` — ask again in 2 seconds; `connected` — the session cookie is set; `expired` —
+         *     start a new pairing. Without the pairing cookie the answer is `expired`.
          */
-        post: operations["claim_pairing_api_pairings_claim_post"];
+        post: operations["claim_pairing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -80,7 +86,7 @@ export interface paths {
          * Inspect Pairing
          * @description The phone app shows which computer asks before the user approves.
          */
-        post: operations["inspect_pairing_api_pairings_inspect_post"];
+        post: operations["inspect_pairing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -100,7 +106,7 @@ export interface paths {
          * Approve Pairing
          * @description The user agreed on the phone: the computer behind this code gets this phone's maps.
          */
-        post: operations["approve_pairing_api_pairings_approve_post"];
+        post: operations["approve_pairing"];
         delete?: never;
         options?: never;
         head?: never;
@@ -118,7 +124,7 @@ export interface paths {
          * List Computers
          * @description Computers signed in to this phone's maps, for Settings → Connected computers.
          */
-        get: operations["list_computers_api_computers_get"];
+        get: operations["list_computers"];
         put?: never;
         post?: never;
         delete?: never;
@@ -139,9 +145,9 @@ export interface paths {
         post?: never;
         /**
          * Disconnect Computer
-         * @description Sign a computer out from the phone.
+         * @description Sign a computer out from the phone: its session ends at once.
          */
-        delete: operations["disconnect_computer_api_computers__computer_id__delete"];
+        delete: operations["disconnect_computer"];
         options?: never;
         head?: never;
         patch?: never;
@@ -159,8 +165,11 @@ export interface paths {
         /**
          * Redeem Login Link
          * @description Trade a one-time link for a browser session cookie.
+         *
+         *     The service team gets such links from `nvc-service login-link`; each works once, for
+         *     10 minutes. The answer sets the `nvc_session` cookie.
          */
-        post: operations["redeem_login_link_api_auth_redeem_post"];
+        post: operations["redeem_login_link"];
         delete?: never;
         options?: never;
         head?: never;
@@ -174,15 +183,18 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Session Info */
-        get: operations["session_info_api_session_get"];
+        /**
+         * Session Info
+         * @description Who is signed in: the phone's maps, the team's reference workspace or a reviewer's.
+         */
+        get: operations["session_info"];
         put?: never;
         post?: never;
         /**
          * Sign Out
          * @description End this browser's session; signing out twice is not an error.
          */
-        delete: operations["sign_out_api_session_delete"];
+        delete: operations["sign_out"];
         options?: never;
         head?: never;
         patch?: never;
@@ -198,8 +210,11 @@ export interface paths {
         /**
          * List Jobs
          * @description Jobs of the caller, newest first.
+         *
+         *     The whole list in one answer: jobs are kept 90 days and a phone has a few dozen at most.
+         *     While a map is being built the phone app asks every 5 seconds, the browser every 3.
          */
-        get: operations["list_jobs_api_jobs_get"];
+        get: operations["list_jobs"];
         put?: never;
         /**
          * Create Job
@@ -208,7 +223,7 @@ export interface paths {
          *     The same bundle again returns the existing job; after a service error it queues that job
          *     again. A capture that failed on its own merits keeps its reason: it needs a new capture.
          */
-        post: operations["create_job_api_jobs_post"];
+        post: operations["create_job"];
         delete?: never;
         options?: never;
         head?: never;
@@ -222,8 +237,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Job */
-        get: operations["get_job_api_jobs__job_id__get"];
+        /**
+         * Get Job
+         * @description One job of the caller; a job of another owner answers 404, like one that does not exist.
+         */
+        get: operations["get_job"];
         put?: never;
         post?: never;
         delete?: never;
@@ -242,8 +260,11 @@ export interface paths {
         /**
          * Job File
          * @description Package files of a successful job; a failed job has nothing to download.
+         *
+         *     `package.zip` comes as an attachment named after the job. The files are the same for the
+         *     life of the job: they never change once it succeeded.
          */
-        get: operations["job_file_api_jobs__job_id__files__name__get"];
+        get: operations["job_file"];
         put?: never;
         post?: never;
         delete?: never;
@@ -263,7 +284,7 @@ export interface paths {
          * List Samples
          * @description Captures recorded with the phone app that a reviewer can build without a phone.
          */
-        get: operations["list_samples_api_samples_get"];
+        get: operations["list_samples"];
         put?: never;
         post?: never;
         delete?: never;
@@ -284,8 +305,10 @@ export interface paths {
         /**
          * Build Sample
          * @description Copy a sample capture into the reviewer's workspace and queue its build.
+         *
+         *     A sample already built in this workspace answers 200 with that job instead of a new one.
          */
-        post: operations["build_sample_api_samples__sample_id__build_post"];
+        post: operations["build_sample"];
         delete?: never;
         options?: never;
         head?: never;
@@ -296,42 +319,80 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        /** Body_create_job_api_jobs_post */
-        Body_create_job_api_jobs_post: {
-            /** Bundle */
+        /** Body_create_job */
+        Body_create_job: {
+            /**
+             * Bundle
+             * @description The capture as one zip: `video.mp4`, `poses.json`, `metadata.json` and `depth/index.json` with its depth frames, at the root or in one folder; up to 400 MB.
+             */
             bundle: string;
         };
         /** BundleProblem */
         BundleProblem: {
-            /** Message */
+            /**
+             * Message
+             * @description What is wrong, for the user
+             */
             message: string;
-            /** Missing */
+            /**
+             * Missing
+             * @description Missing parts: `video`, `camera poses`, `metadata`, `LiDAR depth`
+             */
             missing: string[];
         };
-        /** BundleRejected */
+        /**
+         * BundleRejected
+         * @description A capture bundle that is not a zip or lacks parts.
+         */
         BundleRejected: {
             detail: components["schemas"]["BundleProblem"];
         };
-        /** Computer */
+        /**
+         * Computer
+         * @description A browser signed in to the phone's maps.
+         * @example {
+         *       "browser": "Chrome on macOS",
+         *       "connected_at": "2026-11-19T10:00:30Z",
+         *       "expires_at": "2026-11-26T10:00:30Z",
+         *       "id": 12
+         *     }
+         */
         Computer: {
-            /** Id */
+            /**
+             * Id
+             * @description Id for `DELETE /api/computers/{computer_id}`
+             */
             id: number;
-            /** Browser */
+            /**
+             * Browser
+             * @description Browser and system
+             */
             browser?: string | null;
             /**
              * Connected At
              * Format: date-time
+             * @description When the phone approved it (UTC)
              */
             connected_at: string;
             /**
              * Expires At
              * Format: date-time
+             * @description When its session ends by itself: after 7 days
              */
             expires_at: string;
         };
-        /** DeviceKey */
+        /**
+         * DeviceKey
+         * @description The phone's credential, shown once.
+         * @example {
+         *       "device_key": "q8VZ3n0bA1xW7cT5mR2kLp9sYd4fHj6uEgNo-_iQtKc"
+         *     }
+         */
         DeviceKey: {
-            /** Device Key */
+            /**
+             * Device Key
+             * @description 43 URL-safe characters; send as `Authorization: Bearer <device key>`
+             */
             device_key: string;
         };
         /** HTTPValidationError */
@@ -339,53 +400,146 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /** Job */
+        /**
+         * Job
+         * @description A capture sent for building and its result.
+         * @example {
+         *       "created_at": "2026-11-15T11:14:27.964910Z",
+         *       "finished_at": "2026-11-15T11:14:38.995675Z",
+         *       "id": "job_4fb128116144",
+         *       "label": "S1 · Pillow on a sofa",
+         *       "method": "metric_depth_fusion",
+         *       "metrics": {
+         *         "collision_bytes": 47404,
+         *         "collision_triangles": 2557,
+         *         "coverage": 0.95,
+         *         "frame_count": 48,
+         *         "height_m": 0.228,
+         *         "map_bytes": 211184,
+         *         "visual_triangles": 10298,
+         *         "warnings": [],
+         *         "zone_m": [
+         *           0.8,
+         *           0.8
+         *         ]
+         *       },
+         *       "status": "success"
+         *     }
+         * @example {
+         *       "created_at": "2026-11-15T11:04:55.008526Z",
+         *       "finished_at": "2026-11-15T11:05:14.035148Z",
+         *       "id": "job_6576ba86319f",
+         *       "label": "N1 · Broken camera poses",
+         *       "reason": "The camera poses are damaged or do not match the video. Scan the place again.",
+         *       "status": "fail"
+         *     }
+         */
         Job: {
-            /** Id */
+            /**
+             * Id
+             * @description `job_` and 12 hex digits
+             */
             id: string;
-            /** Label */
+            /**
+             * Label
+             * @description Name of a sample capture; else null
+             */
             label?: string | null;
             /**
              * Status
+             * @description `queued` → `running` → `success` or `fail`. A fail is final unless the service itself failed: then sending the same capture again queues this job again
              * @enum {string}
              */
             status: "queued" | "running" | "success" | "fail";
-            /** Method */
+            /**
+             * Method
+             * @description How the geometry was reconstructed
+             */
             method?: string | null;
-            /** Reason */
+            /**
+             * Reason
+             * @description Why it failed and what to do, for the user; null otherwise
+             */
             reason?: string | null;
+            /** @description Present for a success */
             metrics?: components["schemas"]["Metrics"] | null;
             /**
              * Created At
              * Format: date-time
+             * @description When the capture was received (UTC)
              */
             created_at: string;
-            /** Finished At */
+            /**
+             * Finished At
+             * @description When the build ended; null while queued or running
+             */
             finished_at?: string | null;
         };
-        /** Metrics */
+        /**
+         * Metrics
+         * @description What the build produced; only a successful job has them.
+         * @example {
+         *       "collision_bytes": 47404,
+         *       "collision_triangles": 2557,
+         *       "coverage": 0.95,
+         *       "frame_count": 48,
+         *       "height_m": 0.228,
+         *       "map_bytes": 211184,
+         *       "visual_triangles": 10298,
+         *       "warnings": [],
+         *       "zone_m": [
+         *         0.8,
+         *         0.8
+         *       ]
+         *     }
+         */
         Metrics: {
-            /** Visual Triangles */
+            /**
+             * Visual Triangles
+             * @description Triangles of `map.glb`, at most 50 000
+             */
             visual_triangles: number;
-            /** Collision Triangles */
+            /**
+             * Collision Triangles
+             * @description Triangles of `collision.glb`
+             */
             collision_triangles: number;
-            /** Map Bytes */
+            /**
+             * Map Bytes
+             * @description Size of `map.glb` in bytes, at most 25 MB
+             */
             map_bytes: number;
-            /** Collision Bytes */
+            /**
+             * Collision Bytes
+             * @description Size of `collision.glb` in bytes, at most 8 MB
+             */
             collision_bytes: number;
-            /** Zone M */
+            /**
+             * Zone M
+             * @description Width and depth of the map zone, meters
+             */
             zone_m: [
                 number,
                 number
             ];
-            /** Height M */
+            /**
+             * Height M
+             * @description Height of the geometry in the zone, meters
+             */
             height_m: number;
-            /** Coverage */
+            /**
+             * Coverage
+             * @description Share of the recording the used frames cover, 0 to 1
+             */
             coverage?: number | null;
-            /** Frame Count */
+            /**
+             * Frame Count
+             * @description Video frames used for the map
+             */
             frame_count?: number | null;
             /**
              * Warnings
+             * @description Quality notes that did not fail it
              * @default []
              */
             warnings: string[];
@@ -393,87 +547,179 @@ export interface components {
         /**
          * Pairing
          * @description What the login page shows: the QR code text and the code to type instead.
+         * @example {
+         *       "code": "KQ7P-4XHM",
+         *       "expires_at": "2026-11-19T10:02:00Z",
+         *       "qr": "nvcmaps://pair?s=Xk3vL9pQ2mN7rT1wY5zA8bC4dE6fG0hJ-u2Wq7Rs1Ke"
+         *     }
          */
         Pairing: {
-            /** Qr */
+            /**
+             * Qr
+             * @description Text of the QR code; the phone app scans it
+             */
             qr: string;
-            /** Code */
+            /**
+             * Code
+             * @description The same pairing as 8 letters and digits, to type
+             */
             code: string;
             /**
              * Expires At
              * Format: date-time
+             * @description 2 minutes after the start (UTC)
              */
             expires_at: string;
         };
         /**
          * PairingKey
          * @description What the phone app read: the QR code text or the typed code (exactly one).
+         * @example {
+         *       "code": "KQ7P-4XHM"
+         *     }
          */
         PairingKey: {
-            /** Qr */
+            /**
+             * Qr
+             * @description Text of the scanned QR code
+             */
             qr?: string | null;
-            /** Code */
+            /**
+             * Code
+             * @description The typed code, with or without the dash
+             */
             code?: string | null;
         };
         /**
          * PairingRequest
          * @description The computer that waits for approval, as the phone shows it before the user agrees.
+         * @example {
+         *       "browser": "Chrome on macOS",
+         *       "requested_at": "2026-11-19T10:00:00Z"
+         *     }
          */
         PairingRequest: {
-            /** Browser */
+            /**
+             * Browser
+             * @description Browser and system, from its User-Agent
+             */
             browser: string;
             /**
              * Requested At
              * Format: date-time
+             * @description When the login page asked (UTC)
              */
             requested_at: string;
         };
-        /** PairingStatus */
+        /**
+         * PairingStatus
+         * @example {
+         *       "status": "connected"
+         *     }
+         */
         PairingStatus: {
             /**
              * Status
+             * @description `pending` — not approved yet; `connected` — signed in; `expired` — start again
              * @enum {string}
              */
             status: "pending" | "expired" | "connected";
         };
-        /** Problem */
+        /**
+         * Problem
+         * @description Every error answer: what happened and what to do, for the user.
+         * @example {
+         *       "detail": "This map was not found."
+         *     }
+         */
         Problem: {
-            /** Detail */
+            /**
+             * Detail
+             * @description The message, in English
+             */
             detail: string;
         };
-        /** RedeemLink */
+        /**
+         * RedeemLink
+         * @example {
+         *       "token": "Zr4m8QxN1vB6tY3kP0wL7cS9dF2gH5jA-_eUoIiRnTs"
+         *     }
+         */
         RedeemLink: {
-            /** Token */
+            /**
+             * Token
+             * @description The token from the link `/auth/<token>`
+             */
             token: string;
         };
         /**
          * SampleCapture
          * @description A capture recorded with the phone app that a reviewer can build in their workspace.
+         * @example {
+         *       "depth_frames": 302,
+         *       "duration_sec": 30,
+         *       "id": 7,
+         *       "label": "S1 · Pillow on a sofa",
+         *       "note": "Recorded with the app: 30 s around an 80 × 80 cm zone with LiDAR depth. The service builds a walkable map.",
+         *       "size_bytes": 95082614
+         *     }
          */
         SampleCapture: {
-            /** Id */
+            /**
+             * Id
+             * @description Id for `POST /api/samples/{sample_id}/build`
+             */
             id: number;
-            /** Label */
+            /**
+             * Label
+             * @description Short name
+             */
             label: string;
-            /** Note */
+            /**
+             * Note
+             * @description What it shows and what to expect
+             */
             note?: string | null;
-            /** Duration Sec */
+            /**
+             * Duration Sec
+             * @description Length of the video, seconds
+             */
             duration_sec?: number | null;
-            /** Depth Frames */
+            /**
+             * Depth Frames
+             * @description LiDAR depth frames in the capture
+             */
             depth_frames: number;
-            /** Size Bytes */
+            /**
+             * Size Bytes
+             * @description Size of the capture zip
+             */
             size_bytes: number;
-            /** Job Id */
+            /**
+             * Job Id
+             * @description The reviewer's job built from it, if they started one
+             */
             job_id?: string | null;
         };
-        /** Session */
+        /**
+         * Session
+         * @description Who the caller is.
+         * @example {
+         *       "can_upload": true,
+         *       "kind": "device"
+         *     }
+         */
         Session: {
             /**
              * Kind
+             * @description `device` — a phone's maps; `reference` — the team's reference workspace; `guest` — a reviewer workspace
              * @enum {string}
              */
             kind: "device" | "reference" | "guest";
-            /** Can Upload */
+            /**
+             * Can Upload
+             * @description Whether this caller may send captures
+             */
             can_upload: boolean;
         };
         /** ValidationError */
@@ -498,7 +744,7 @@ export interface components {
 }
 export type $defs = Record<string, never>;
 export interface operations {
-    register_device_api_devices_post: {
+    register_device: {
         parameters: {
             query?: never;
             header?: never;
@@ -516,7 +762,7 @@ export interface operations {
                     "application/json": components["schemas"]["DeviceKey"];
                 };
             };
-            /** @description Rate limit or active job quota */
+            /** @description Rate limit reached */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -527,7 +773,7 @@ export interface operations {
             };
         };
     };
-    start_pairing_api_pairings_post: {
+    start_pairing: {
         parameters: {
             query?: never;
             header?: {
@@ -556,7 +802,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Rate limit or active job quota */
+            /** @description Rate limit reached */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -567,7 +813,7 @@ export interface operations {
             };
         };
     };
-    claim_pairing_api_pairings_claim_post: {
+    claim_pairing: {
         parameters: {
             query?: never;
             header?: never;
@@ -585,23 +831,12 @@ export interface operations {
                     "application/json": components["schemas"]["PairingStatus"];
                 };
             };
-            /** @description Rate limit or active job quota */
-            429: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["Problem"];
-                };
-            };
         };
     };
-    inspect_pairing_api_pairings_inspect_post: {
+    inspect_pairing: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -620,6 +855,15 @@ export interface operations {
                     "application/json": components["schemas"]["PairingRequest"];
                 };
             };
+            /** @description Neither or both of qr and code, or not an NVC Maps code */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             /** @description No session and no device key */
             401: {
                 headers: {
@@ -629,7 +873,16 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No such job for this caller */
+            /** @description A browser session called an operation of the phone app */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No computer waits with this code */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -647,7 +900,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Rate limit or active job quota */
+            /** @description Rate limit reached */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -658,12 +911,10 @@ export interface operations {
             };
         };
     };
-    approve_pairing_api_pairings_approve_post: {
+    approve_pairing: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -680,6 +931,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Neither or both of qr and code, or not an NVC Maps code */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
             /** @description No session and no device key */
             401: {
                 headers: {
@@ -689,7 +949,16 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No such job for this caller */
+            /** @description A browser session called an operation of the phone app */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No computer waits with this code */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -707,7 +976,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Rate limit or active job quota */
+            /** @description Rate limit reached */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -718,12 +987,10 @@ export interface operations {
             };
         };
     };
-    list_computers_api_computers_get: {
+    list_computers: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -747,23 +1014,21 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description A browser session called an operation of the phone app */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Problem"];
                 };
             };
         };
     };
-    disconnect_computer_api_computers__computer_id__delete: {
+    disconnect_computer: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
                 computer_id: number;
             };
@@ -787,7 +1052,16 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No such job for this caller */
+            /** @description A browser session called an operation of the phone app */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such computer for this phone */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -807,7 +1081,7 @@ export interface operations {
             };
         };
     };
-    redeem_login_link_api_auth_redeem_post: {
+    redeem_login_link: {
         parameters: {
             query?: never;
             header?: never;
@@ -845,7 +1119,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Rate limit or active job quota */
+            /** @description Rate limit reached */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -856,12 +1130,10 @@ export interface operations {
             };
         };
     };
-    session_info_api_session_get: {
+    session_info: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -885,18 +1157,9 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    sign_out_api_session_delete: {
+    sign_out: {
         parameters: {
             query?: never;
             header?: never;
@@ -914,14 +1177,13 @@ export interface operations {
             };
         };
     };
-    list_jobs_api_jobs_get: {
+    list_jobs: {
         parameters: {
             query?: {
+                /** @description Only the jobs with this status */
                 status?: ("queued" | "running" | "success" | "fail") | null;
             };
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -956,18 +1218,16 @@ export interface operations {
             };
         };
     };
-    create_job_api_jobs_post: {
+    create_job: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
         requestBody: {
             content: {
-                "multipart/form-data": components["schemas"]["Body_create_job_api_jobs_post"];
+                "multipart/form-data": components["schemas"]["Body_create_job"];
             };
         };
         responses: {
@@ -989,7 +1249,7 @@ export interface operations {
                     "application/json": components["schemas"]["Job"];
                 };
             };
-            /** @description Bundle lacks parts */
+            /** @description Not a capture bundle, or it lacks parts */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -998,7 +1258,7 @@ export interface operations {
                     "application/json": components["schemas"]["BundleRejected"];
                 };
             };
-            /** @description No session and no device key */
+            /** @description No device key or session */
             401: {
                 headers: {
                     [name: string]: unknown;
@@ -1007,7 +1267,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Only a phone session adds captures */
+            /** @description A reviewer or reference workspace cannot add captures */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1034,7 +1294,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Rate limit or active job quota */
+            /** @description Rate limit or the quota of maps in progress */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -1045,13 +1305,12 @@ export interface operations {
             };
         };
     };
-    get_job_api_jobs__job_id__get: {
+    get_job: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
+                /** @description The id of the job, `job_` and 12 hex digits */
                 job_id: string;
             };
             cookie?: never;
@@ -1096,27 +1355,30 @@ export interface operations {
             };
         };
     };
-    job_file_api_jobs__job_id__files__name__get: {
+    job_file: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
+                /** @description The id of the job, `job_` and 12 hex digits */
                 job_id: string;
+                /** @description `map.glb`, `collision.glb`, `manifest.json`, `bounds.json`, `report.json` (the package), `package.zip` (the five in one archive), `frame.jpg` and `frame.json` (a photo of the place and its camera) */
                 name: string;
             };
             cookie?: never;
         };
         requestBody?: never;
         responses: {
-            /** @description Package file */
+            /** @description The file, with its media type */
             200: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/octet-stream": unknown;
+                    "model/gltf-binary": string;
+                    "application/json": Record<string, never>;
+                    "image/jpeg": string;
+                    "application/zip": string;
                 };
             };
             /** @description No session and no device key */
@@ -1128,7 +1390,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No such job for this caller */
+            /** @description No such job for this caller, or no such file */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1157,12 +1419,10 @@ export interface operations {
             };
         };
     };
-    list_samples_api_samples_get: {
+    list_samples: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path?: never;
             cookie?: never;
         };
@@ -1186,7 +1446,7 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Forbidden */
+            /** @description Not a reviewer workspace */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -1195,23 +1455,12 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
         };
     };
-    build_sample_api_samples__sample_id__build_post: {
+    build_sample: {
         parameters: {
             query?: never;
-            header?: {
-                authorization?: string | null;
-            };
+            header?: never;
             path: {
                 sample_id: number;
             };
@@ -1246,7 +1495,16 @@ export interface operations {
                     "application/json": components["schemas"]["Problem"];
                 };
             };
-            /** @description No such job for this caller */
+            /** @description Not a reviewer workspace */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+            /** @description No such sample */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -1264,7 +1522,7 @@ export interface operations {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
-            /** @description Rate limit or active job quota */
+            /** @description Rate limit or the quota of maps in progress */
             429: {
                 headers: {
                     [name: string]: unknown;
