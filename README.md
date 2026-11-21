@@ -41,7 +41,7 @@ NVC Capture app on the phone and approve the browser there. Reviewers open the l
 team's one-time link (`nvc-service login-link`) opens a confirmation page and signs in only on
 **Continue**.
 
-Routes (`src/navigation/routes.ts`): `/login` · `/maps` (My maps, _Add capture_ dialog for phone
+Routes (`src/res/routes.ts`): `/login` · `/maps` (My maps, _Add capture_ dialog for phone
 sessions, samples for reviewers) · `/maps/:jobId` (report, package download) ·
 `/maps/:jobId/walk` · `/auth/:token` (team link). Any other address goes to My maps.
 
@@ -53,19 +53,19 @@ where it lives.
 ```text
 src/
 ├── main.tsx, App.tsx      entry; React Query and the router
-├── navigation/            router.tsx (screens loaded on first visit), RequireSession, routes.ts
-│                          (RoutePath and the links built from it)
+├── navigation/            router.tsx (screens loaded on first visit), RequireSession
 ├── screens/               SignInScreen, TeamLinkScreen, MapsScreen, MapScreen, WalkScreen,
 │                          ErrorScreen; components used by one screen live in its folder
 ├── components/            shared UI: Alert, Breadcrumbs, Button, Dialog, JobGate, Loading,
 │   └── layouts/           PageHeader, QueryError, StatusBadge; AppLayout
 ├── data/                  api.ts (ApiClient + the api facade), queryKeys, queryClient, jobs,
 │   │                      captureBundle, walkCheck, pairing (PairingSession)
-│   ├── hooks/             React Query hooks and useNow
+│   ├── hooks/             React Query hooks
 │   ├── scene/             three.js + Rapier: stage, character, input, trimesh, walk, capture view
 │   └── types/             API types (aliases of the generated schema.d.ts), bundle, walk, pairing
-├── res/                   constants.ts, styles/ (global, tokens, visuallyHidden)
-└── utils/                 format, readZipEntries
+├── res/                   constants.ts, routes.ts (RoutePath and the links built from it),
+│                          styles/ (global, tokens, visuallyHidden)
+└── utils/                 format, readZipEntries, useNow
 __tests__/                 by layer, with setup.ts and fixtures/
 ```
 
@@ -73,9 +73,9 @@ __tests__/                 by layer, with setup.ts and fixtures/
   navigation), another layer only through its `index.ts`, and inside a layer by relative paths.
   ESLint (`no-restricted-imports`) enforces all three.
 - Allowed deep imports: `@/data/hooks`; `@/data/scene`, kept out of the data barrel so three.js and
-  Rapier load only with the walk screen; `@/navigation/routes`, because the router imports the
-  components that link to screens. `screens/` has no barrel: every screen is its own chunk.
-- A component folder holds `Name.tsx`, `Name.module.css`, `Name.types.ts` and `index.ts`; a screen
-  keeps the props of its own components in `NameScreen.types.ts`.
+  Rapier load only with the walk screen. `screens/` has no barrel: every screen is its own chunk.
+- A component folder holds `Name.tsx` (with its props type) and `Name.module.css`, and a `.ts` file
+  for runtime values (`AlertTone`, `ButtonVariant`); a screen keeps the props types of its several
+  files in `NameScreen.types.ts`.
 - `src/data/types/schema.d.ts` is generated — do not edit it by hand.
 - `__tests__/data/scene/physics.test.ts` walks a real collision mesh from the pipeline.

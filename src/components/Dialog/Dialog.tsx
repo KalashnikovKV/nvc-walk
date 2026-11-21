@@ -1,6 +1,12 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
 import styles from './Dialog.module.css'
-import type { DialogProps } from './Dialog.types'
+
+export type DialogProps = {
+  open: boolean
+  title: string
+  onClose: () => void
+  children: ReactNode
+}
 
 /**
  * A modal on the native <dialog>: it traps focus, closes with Esc and returns focus to the

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError } from '@/data'
 import { appRoutes } from '@/navigation'
 import { session } from '../helpers'
-import { routes } from '@/navigation/routes'
+import { routes } from '@/res'
 
 function renderAt(path: string) {
   const router = createMemoryRouter(appRoutes, { initialEntries: [path] })

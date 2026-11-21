@@ -9,26 +9,26 @@ import { createWalk, type Walk } from './createWalk'
  */
 export function useWalk(
   canvasRef: RefObject<HTMLCanvasElement | null>,
-  source: WalkSource | null,
+  source: WalkSource,
   heightM: number,
 ): WalkState {
   const [state, setState] = useState<WalkState>({ status: WalkStatus.Loading })
   const walkRef = useRef<Walk | null>(null)
   const heightRef = useRef(heightM)
-  const mapUrl = source?.mapUrl
-  const collisionUrl = source?.collisionUrl
+  const { mapUrl, collisionUrl } = source
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas || !mapUrl || !collisionUrl) return
+    if (!canvas) return
     const controller = new AbortController()
+    const createdWith = heightRef.current
     setState({ status: WalkStatus.Loading })
 
     createWalk(
       canvas,
       { mapUrl, collisionUrl },
       {
-        heightM: heightRef.current,
+        heightM: createdWith,
         signal: controller.signal,
         onProgress: (progress) => setState({ status: WalkStatus.Ready, progress }),
       },
@@ -39,6 +39,8 @@ export function useWalk(
           return
         }
         walkRef.current = walk
+        // The slider moved while the map was loading.
+        if (heightRef.current !== createdWith) walk.setHeight(heightRef.current)
         setState({ status: WalkStatus.Ready, progress: null })
       },
       (error: unknown) => {

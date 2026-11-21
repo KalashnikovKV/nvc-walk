@@ -1,5 +1,8 @@
+import type { ReactNode } from 'react'
 import styles from './Alert.module.css'
-import { AlertTone, type AlertProps } from './Alert.types'
+import { AlertTone } from './AlertTone'
+
+export type AlertProps = { tone: AlertTone; children: ReactNode }
 
 // An error interrupts screen readers; success and progress are announced politely.
 const ROLE: Record<AlertTone, 'alert' | 'status'> = {

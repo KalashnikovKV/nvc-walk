@@ -10,8 +10,7 @@ import {
   type LoadedJob,
 } from '@/components'
 import { JobStatus, mapTitle } from '@/data'
-import { routes } from '@/navigation/routes'
-import { STAND_SECONDS } from '@/res'
+import { routes, STAND_SECONDS } from '@/res'
 import { CaptureCompare } from './CaptureCompare'
 import { WalkCheck } from './WalkCheck'
 

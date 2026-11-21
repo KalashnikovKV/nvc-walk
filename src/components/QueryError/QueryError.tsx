@@ -1,9 +1,16 @@
 import { ApiError } from '@/data'
 import { reloadPage } from '@/utils'
-import { Alert, AlertTone } from '../Alert'
-import { Button, ButtonVariant } from '../Button'
+import { Alert } from '../Alert/Alert'
+import { AlertTone } from '../Alert/AlertTone'
+import { Button } from '../Button/Button'
+import { ButtonVariant } from '../Button/buttonClassName'
 import styles from './QueryError.module.css'
-import type { QueryErrorProps } from './QueryError.types'
+
+export type QueryErrorProps = {
+  error: Error
+  /** Repeats the failed request; without it the user can still reload the page. */
+  onRetry?: () => void
+}
 
 /** Every error says what happened and offers a way out: try again or reload the page. */
 export function QueryError({ error, onRetry }: QueryErrorProps) {

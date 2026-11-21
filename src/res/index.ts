@@ -10,3 +10,4 @@ export {
   STAND_SECONDS,
 } from './constants'
 export { visuallyHidden } from './styles/visuallyHidden'
+export { RoutePath, routes } from './routes'

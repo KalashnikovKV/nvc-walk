@@ -1,5 +1,6 @@
 import styles from './Loading.module.css'
-import type { LoadingProps } from './Loading.types'
+
+export type LoadingProps = { label: string }
 
 export function Loading({ label }: LoadingProps) {
   return (

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useNow } from '@/data/hooks'
+import { useNow } from '@/utils'
 
 describe('useNow', () => {
   beforeEach(() => {

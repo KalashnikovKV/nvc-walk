@@ -92,9 +92,24 @@ describe('useWalk', () => {
     expect(log).not.toHaveBeenCalled()
   })
 
-  it('waits for a canvas and a map', () => {
+  it('applies a height chosen while the map was loading, and only then', async () => {
+    const first = pendingWalk()
+    const view = renderHook(({ height }) => useWalk(canvasRef, source, height), {
+      initialProps: { height: 0.11 },
+    })
+    view.rerender({ height: 0.2 })
+    await first.loaded()
+    expect(first.walk.setHeight).toHaveBeenLastCalledWith(0.2)
+    view.unmount()
+
+    const second = pendingWalk()
+    renderHook(() => useWalk(canvasRef, source, 0.11))
+    await second.loaded()
+    expect(second.walk.setHeight).not.toHaveBeenCalled()
+  })
+
+  it('waits for a canvas', () => {
     renderHook(() => useWalk({ current: null }, source, 0.11))
-    renderHook(() => useWalk(canvasRef, null, 0.11))
 
     expect(createWalk).not.toHaveBeenCalled()
   })

@@ -59,7 +59,7 @@
   object-fit: contain;
 }
 
-.frame img[hidden] {
+.frame [hidden] {
   display: none;
 }
 

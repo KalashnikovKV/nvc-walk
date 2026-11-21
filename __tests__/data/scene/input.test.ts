@@ -1,8 +1,13 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import { createKeyboard, createOrbit } from '@/data/scene/input'
 
-const key = (type: 'keydown' | 'keyup', code: string, target: EventTarget = window) => {
-  const event = new KeyboardEvent(type, { code, bubbles: true, cancelable: true })
+const key = (
+  type: 'keydown' | 'keyup',
+  code: string,
+  target: EventTarget = window,
+  modifiers: KeyboardEventInit = {},
+) => {
+  const event = new KeyboardEvent(type, { code, bubbles: true, cancelable: true, ...modifiers })
   target.dispatchEvent(event)
   return event
 }
@@ -35,6 +40,21 @@ describe('createKeyboard', () => {
     expect(key('keydown', 'Space').defaultPrevented).toBe(false)
     expect(key('keydown', 'ArrowLeft', slider).defaultPrevented).toBe(false)
     expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0 })
+  })
+
+  it('leaves shortcuts to the browser, and lets go of every key when a modifier goes down', () => {
+    keyboard = createKeyboard()
+
+    for (const modifier of [{ metaKey: true }, { ctrlKey: true }, { altKey: true }]) {
+      expect(key('keydown', 'KeyA', window, modifier).defaultPrevented).toBe(false)
+      expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0 })
+    }
+
+    // No keyup comes for W while Cmd is held on macOS: pressing Cmd must not leave W stuck.
+    key('keydown', 'KeyW')
+    expect(keyboard.intent().forward).toBe(1)
+    key('keydown', 'MetaLeft', window, { metaKey: true })
+    expect(keyboard.intent().forward).toBe(0)
   })
 
   it('stops moving when the window loses focus, and listens no more once disposed', () => {

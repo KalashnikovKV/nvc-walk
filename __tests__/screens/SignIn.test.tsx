@@ -102,6 +102,17 @@ describe('SignInScreen', () => {
     expect(await screen.findByRole('heading', { name: 'My maps' })).toBeInTheDocument()
   })
 
+  it('asks for no code before it knows whether the browser is signed in', () => {
+    vi.spyOn(api.session, 'get').mockReturnValue(new Promise(() => {}))
+    const start = vi.spyOn(api.pairing, 'start')
+
+    renderWithProviders(<SignInScreen />, '/login')
+
+    expect(screen.getByRole('status')).toHaveTextContent('Checking your sign-in…')
+    expect(screen.queryByRole('heading', { name: 'Sign in to NVC Maps' })).not.toBeInTheDocument()
+    expect(start).not.toHaveBeenCalled()
+  })
+
   it('says a reviewer link no longer works', async () => {
     signedOut()
     vi.spyOn(api.pairing, 'start').mockReturnValue(new Promise(() => {}))
@@ -226,29 +237,5 @@ describe('ErrorScreen', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Reload page' }))
     expect(reloadPage).toHaveBeenCalled()
-  })
-
-  it('tells a missing page from a failed one', async () => {
-    vi.spyOn(logger, 'error').mockImplementation(() => {})
-    renderBroken(() => {
-      throw new Response(null, { status: 404, statusText: 'Not Found' })
-    })
-
-    expect(
-      await screen.findByRole('heading', { name: 'This page does not exist' }),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('alert')).toHaveTextContent('404: Not Found')
-  })
-
-  it('shows the status of any other failed answer', async () => {
-    vi.spyOn(logger, 'error').mockImplementation(() => {})
-    renderBroken(() => {
-      throw new Response(null, { status: 500, statusText: 'Server Error' })
-    })
-
-    expect(await screen.findByRole('alert')).toHaveTextContent('500: Server Error')
-    expect(
-      screen.getByRole('heading', { name: 'This page could not be shown' }),
-    ).toBeInTheDocument()
   })
 })

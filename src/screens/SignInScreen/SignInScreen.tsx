@@ -1,9 +1,9 @@
 import { useQueryClient } from '@tanstack/react-query'
 import { Navigate, useNavigate, useSearchParams } from 'react-router'
-import { Alert, AlertTone, PageHeader } from '@/components'
+import { Alert, AlertTone, Loading, PageHeader } from '@/components'
 import { queryKeys } from '@/data'
 import { useSessionQuery } from '@/data/hooks'
-import { routes } from '@/navigation/routes'
+import { routes } from '@/res'
 import { PairingPanel } from './PairingPanel'
 import styles from './SignInScreen.module.css'
 
@@ -14,6 +14,8 @@ export function SignInScreen() {
   const queryClient = useQueryClient()
   const navigate = useNavigate()
 
+  // No code is requested for a browser that is already signed in.
+  if (session.isPending) return <Loading label="Checking your sign-in…" />
   if (session.data) return <Navigate to={routes.maps()} replace />
 
   const onConnected = () => {

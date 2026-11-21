@@ -138,13 +138,12 @@ describe('useUploadCapture', () => {
     })
     const { client, wrapper } = setup()
     const invalidate = vi.spyOn(client, 'invalidateQueries')
-    const onProgress = vi.fn()
 
-    const { result } = renderHook(() => useUploadCapture(onProgress), { wrapper })
+    const { result } = renderHook(() => useUploadCapture(), { wrapper })
     await act(() => result.current.mutateAsync(file))
 
-    expect(api.jobs.upload).toHaveBeenCalledWith(file, onProgress)
-    expect(onProgress).toHaveBeenCalledWith(0.5)
+    expect(api.jobs.upload).toHaveBeenCalledWith(file, expect.any(Function))
+    expect(result.current.progress).toBe(0.5)
     expect(client.getQueryData(queryKeys.job('job_9'))).toMatchObject({ id: 'job_9' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.jobs })
   })

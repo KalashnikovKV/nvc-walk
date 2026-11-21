@@ -19,7 +19,7 @@ export function useBuildSample() {
     onSuccess: (job) => {
       queryClient.setQueryData(queryKeys.job(job.id), job)
       void queryClient.invalidateQueries({ queryKey: queryKeys.samples })
-      return queryClient.invalidateQueries({ queryKey: queryKeys.jobs })
+      void queryClient.invalidateQueries({ queryKey: queryKeys.jobs })
     },
   })
 }

@@ -21,6 +21,10 @@ export class Character {
   private radius = 0
   private halfHeight = 0
   private velocityY = 0
+  private centerY: number
+  private onGround = false
+  // Reused every frame: step() returns it, valid until the next step.
+  private readonly next = new THREE.Vector3()
 
   constructor(
     private readonly rapier: Rapier,
@@ -39,15 +43,17 @@ export class Character {
       new THREE.BufferGeometry(),
       new THREE.MeshStandardMaterial({ color: '#00bfa5', roughness: 0.45 }),
     )
+    this.centerY = spawn.y
     this.collider = this.attachCapsule(height)
   }
 
+  /** Whether the last step ended on the ground. */
   get grounded(): boolean {
-    return this.controller.computedGrounded()
+    return this.onGround
   }
 
   get feetY(): number {
-    return this.body.translation().y - this.halfHeight - this.radius
+    return this.centerY - this.halfHeight - this.radius
   }
 
   get centerHeight(): number {
@@ -59,7 +65,8 @@ export class Character {
     this.world.removeCollider(this.collider, false)
     this.collider = this.attachCapsule(height)
     const at = this.body.translation()
-    this.body.setTranslation({ x: at.x, y: feet + height / 2 + SKIN, z: at.z }, true)
+    this.centerY = feet + height / 2 + SKIN
+    this.body.setTranslation({ x: at.x, y: this.centerY, z: at.z }, true)
   }
 
   private attachCapsule(height: number): RAPIER.Collider {
@@ -73,22 +80,24 @@ export class Character {
     )
   }
 
-  /** Move by the intent relative to the camera yaw; returns the new center position. */
+  /** Move by the intent relative to the camera yaw; returns the new center position (reused). */
   step(dt: number, intent: MoveIntent, yaw: number): THREE.Vector3 {
     const sin = Math.sin(yaw)
     const cos = Math.cos(yaw)
-    this.velocityY = this.grounded ? -GROUND_STICK_MPS : this.velocityY - GRAVITY * dt
+    this.velocityY = this.onGround ? -GROUND_STICK_MPS : this.velocityY - GRAVITY * dt
     this.controller.computeColliderMovement(this.collider, {
       x: (-intent.forward * sin + intent.strafe * cos) * WALK_SPEED_MPS * dt,
       y: this.velocityY * dt,
       z: (-intent.forward * cos - intent.strafe * sin) * WALK_SPEED_MPS * dt,
     })
+    this.onGround = this.controller.computedGrounded()
     const move = this.controller.computedMovement()
     const at = this.body.translation()
-    const next = new THREE.Vector3(at.x + move.x, at.y + move.y, at.z + move.z)
-    this.body.setNextKinematicTranslation(next)
-    this.mesh.position.copy(next)
-    return next
+    this.next.set(at.x + move.x, at.y + move.y, at.z + move.z)
+    this.centerY = this.next.y
+    this.body.setNextKinematicTranslation(this.next)
+    this.mesh.position.copy(this.next)
+    return this.next
   }
 
   dispose() {

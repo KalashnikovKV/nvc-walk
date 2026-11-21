@@ -16,12 +16,22 @@ function isTextInput(target: EventTarget | null): boolean {
   )
 }
 
-/** WASD and arrows; keys pressed inside form fields (the height slider) are left alone. */
+const hasModifier = (event: KeyboardEvent) => event.metaKey || event.ctrlKey || event.altKey
+
+/**
+ * WASD and arrows; keys pressed inside form fields (the height slider) are left alone, and so
+ * are shortcuts (Cmd+A, Ctrl+S…). On macOS no keyup arrives for a key while Cmd is held, so a
+ * modifier going down releases every key at once instead of leaving one stuck.
+ */
 export function createKeyboard(target: Window = window) {
   const pressed = new Set<string>()
   const held = (codes: readonly string[]) => (codes.some((code) => pressed.has(code)) ? 1 : 0)
 
   const onKeyDown = (event: KeyboardEvent) => {
+    if (hasModifier(event)) {
+      pressed.clear()
+      return
+    }
     if (isTextInput(event.target) || !BOUND_CODES.has(event.code)) return
     event.preventDefault()
     pressed.add(event.code)

@@ -1,9 +1,9 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Scene from '@/data/scene'
-import { api, type CaptureCamera, type WalkProgress, type WalkState } from '@/data'
+import { api, ApiError, type CaptureCamera, type WalkProgress, type WalkState } from '@/data'
 import { renderFromCapture, useWalk } from '@/data/scene'
-import { parseCaptureCamera } from '@/data/scene/captureCamera'
+import { parseCaptureCamera } from '@/data/captureCamera'
 import { MapFromCapture } from '@/screens/WalkScreen/MapFromCapture'
 import { WalkHud } from '@/screens/WalkScreen/WalkHud'
 import { logger } from '@/utils'
@@ -61,6 +61,8 @@ describe('WalkScreen', () => {
       },
       0.11,
     ])
+    // Timers and counters change many times a second: nothing here is a live region.
+    expect(document.querySelector('[aria-live]')).toBeNull()
     expect(screen.getByText('crossed edge to edge ✓')).toBeInTheDocument()
     expect(screen.getByText('on the surface · 0:06')).toBeInTheDocument()
     expect(screen.getAllByText(/— done$/)).toHaveLength(3)
@@ -180,9 +182,37 @@ describe('CaptureCompare', () => {
       ),
     )
 
+    // Back to the photo only hides the map: it is kept, not drawn again on the next switch.
+    const map = screen.getByLabelText('The map from the same camera as the photo')
     fireEvent.click(screen.getByRole('button', { name: 'Photo' }))
     expect(photo).toBeVisible()
-    await waitFor(() => expect(view.dispose).toHaveBeenCalledTimes(1))
+    expect(map).not.toBeVisible()
+    fireEvent.click(screen.getByRole('button', { name: 'Map' }))
+    expect(map).toBeVisible()
+    expect(photo).not.toBeVisible()
+    expect(renderFromCapture).toHaveBeenCalledTimes(1)
+    expect(view.dispose).not.toHaveBeenCalled()
+
+    cleanup()
+    expect(view.dispose).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not blame the build when the camera position failed to load', async () => {
+    vi.spyOn(logger, 'error').mockImplementation(() => {})
+    const frame = vi
+      .spyOn(api.jobs, 'captureFrame')
+      .mockRejectedValueOnce(new ApiError(0, 'Cannot reach NVC Maps.'))
+      .mockResolvedValue(FRAME)
+    await open()
+
+    expect(await screen.findByText(/The photo position could not be loaded/)).toBeInTheDocument()
+    expect(screen.queryByText(/has no camera position/)).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Map' })).not.toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }))
+
+    expect(await screen.findByRole('button', { name: 'Map' })).toBeInTheDocument()
+    expect(frame).toHaveBeenCalledTimes(2)
   })
 
   it('says so when the photo is not available', async () => {
@@ -201,7 +231,7 @@ describe('MapFromCapture', () => {
     const error = new Error('404')
     vi.mocked(renderFromCapture).mockRejectedValue(error)
 
-    render(<MapFromCapture jobId="job_1" camera={camera} />)
+    render(<MapFromCapture jobId="job_1" camera={camera} hidden={false} />)
 
     expect(await screen.findByText('The map did not load')).toBeInTheDocument()
     expect(log).toHaveBeenCalledWith('The map from the capture camera did not load', error)
@@ -216,7 +246,7 @@ describe('MapFromCapture', () => {
         loaded = resolve
       }),
     )
-    render(<MapFromCapture jobId="job_1" camera={camera} />).unmount()
+    render(<MapFromCapture jobId="job_1" camera={camera} hidden={false} />).unmount()
     await act(async () => loaded(view))
     expect(view.dispose).toHaveBeenCalledTimes(1)
 
@@ -226,7 +256,7 @@ describe('MapFromCapture', () => {
         failed = reject
       }),
     )
-    render(<MapFromCapture jobId="job_1" camera={camera} />).unmount()
+    render(<MapFromCapture jobId="job_1" camera={camera} hidden={false} />).unmount()
     await act(async () => failed(new Error('aborted')))
     expect(log).not.toHaveBeenCalled()
   })

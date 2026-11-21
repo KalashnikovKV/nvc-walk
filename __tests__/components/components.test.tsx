@@ -1,5 +1,6 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { createMemoryRouter, MemoryRouter, RouterProvider, type RouteObject } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Utils from '@/utils'
 import {
@@ -17,7 +18,7 @@ import {
 } from '@/components'
 import { api, ApiError, queryKeys } from '@/data'
 import { reloadPage } from '@/utils'
-import { renderWithProviders, testQueryClient, session } from '../helpers'
+import { testQueryClient, session } from '../helpers'
 
 vi.mock('@/utils', async (original) => ({
   ...(await original<typeof Utils>()),
@@ -165,25 +166,59 @@ describe('QueryError', () => {
 })
 
 describe('AppLayout', () => {
-  const renderLayout = (kind?: 'device' | 'guest') => {
+  const renderLayout = async (kind?: 'device' | 'guest', extraRoutes: RouteObject[] = []) => {
     const client = testQueryClient()
     if (kind) client.setQueryData(queryKeys.session, session(kind))
     else vi.spyOn(api.session, 'get').mockRejectedValue(new ApiError(401, 'Not signed in.'))
-    return renderWithProviders(
-      <Routes>
-        <Route element={<AppLayout />}>
-          <Route path="/maps" element={<p>Maps</p>} />
-          <Route path="/login" element={<p>Sign-in page</p>} />
-        </Route>
-      </Routes>,
-      '/maps',
-      client,
+    const router = createMemoryRouter(
+      [
+        {
+          element: <AppLayout />,
+          children: [
+            { path: '/maps', element: <p>My maps page</p> },
+            { path: '/login', element: <p>Sign-in page</p> },
+            ...extraRoutes,
+          ],
+        },
+      ],
+      { initialEntries: ['/maps'] },
     )
+    render(
+      <QueryClientProvider client={client}>
+        <RouterProvider router={router} />
+      </QueryClientProvider>,
+    )
+    await screen.findByText('My maps page')
+    return { client, router }
   }
+
+  it('says that the next page is opening while its code loads', async () => {
+    let finish: () => void = () => {}
+    const { router } = await renderLayout('device', [
+      {
+        path: '/slow',
+        lazy: () =>
+          new Promise((resolve) => {
+            finish = () => resolve({ Component: () => <p>Slow page</p> })
+          }),
+      },
+    ])
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+
+    await act(async () => {
+      void router.navigate('/slow')
+    })
+    expect(await screen.findByRole('status')).toHaveTextContent('Opening the page…')
+    expect(screen.getByText('My maps page')).toBeInTheDocument()
+
+    await act(async () => finish())
+    expect(await screen.findByText('Slow page')).toBeInTheDocument()
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
 
   it('says who is signed in, how long data is kept, and signs out to the sign-in page', async () => {
     vi.spyOn(api.session, 'end').mockResolvedValue()
-    const { client } = renderLayout('device')
+    const { client } = await renderLayout('device')
 
     expect(screen.getByText('Signed in with your phone')).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).toHaveTextContent('kept for 90 days')
@@ -196,15 +231,15 @@ describe('AppLayout', () => {
     expect(client.getQueryData(queryKeys.session)).toBeUndefined()
   })
 
-  it('tells a reviewer about the workspace and its 7 days', () => {
-    renderLayout('guest')
+  it('tells a reviewer about the workspace and its 7 days', async () => {
+    await renderLayout('guest')
 
     expect(screen.getByText('Reviewer workspace')).toBeInTheDocument()
     expect(screen.getByRole('contentinfo')).toHaveTextContent('deleted after 7 days')
   })
 
   it('offers no sign-out to a browser that is not signed in', async () => {
-    renderLayout()
+    await renderLayout()
 
     await waitFor(() => expect(api.session.get).toHaveBeenCalled())
     expect(screen.queryByRole('button', { name: 'Sign out' })).not.toBeInTheDocument()

@@ -2,7 +2,7 @@ import { Link, useNavigate } from 'react-router'
 import { Button, buttonClassName, ButtonVariant, Loading, QueryError } from '@/components'
 import type { SampleCapture } from '@/data'
 import { useBuildSample, useSamples } from '@/data/hooks'
-import { routes } from '@/navigation/routes'
+import { routes } from '@/res'
 import { formatFileSize } from '@/utils'
 import styles from './SampleCaptures.module.css'
 

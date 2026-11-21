@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import { Alert, AlertTone } from '@/components'
 import { api, PackageFile, walkSteps, walkVerdict, WalkStatus } from '@/data'
 import { useWalk } from '@/data/scene'
@@ -12,13 +12,10 @@ import { WalkSteps } from './WalkSteps'
 export function WalkCheck({ jobId, capture }: WalkCheckProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [heightCm, setHeightCm] = useState<number>(CHARACTER_HEIGHT_CM.initial)
-  const source = useMemo(
-    () => ({
-      mapUrl: api.jobs.fileUrl(jobId, PackageFile.Map),
-      collisionUrl: api.jobs.fileUrl(jobId, PackageFile.Collision),
-    }),
-    [jobId],
-  )
+  const source = {
+    mapUrl: api.jobs.fileUrl(jobId, PackageFile.Map),
+    collisionUrl: api.jobs.fileUrl(jobId, PackageFile.Collision),
+  }
   const walk = useWalk(canvasRef, source, heightCm / 100)
   const progress = walk.status === WalkStatus.Ready ? walk.progress : null
   const verdict = progress ? walkVerdict(progress) : null

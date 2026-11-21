@@ -18,7 +18,7 @@ function standing(state: WalkState): string {
 export function WalkHud({ state }: WalkHudProps) {
   const crossed = state.status === WalkStatus.Ready && state.progress?.crossed
   return (
-    <ul className={styles.hud} aria-live="polite">
+    <ul className={styles.hud}>
       <li>character</li>
       <li>{standing(state)}</li>
       {crossed && <li>crossed edge to edge ✓</li>}

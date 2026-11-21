@@ -1,11 +1,12 @@
 import { Loading, PageHeader, QueryError } from '@/components'
 import { SessionKind } from '@/data'
-import { useJobs, useSession, useStatusFilter } from '@/data/hooks'
+import { useJobs, useSession } from '@/data/hooks'
 import { AddCaptureDialog } from './AddCaptureDialog'
 import { JobList } from './JobList'
 import styles from './MapsScreen.module.css'
 import { SampleCaptures } from './SampleCaptures'
 import { StatusFilter } from './StatusFilter'
+import { useStatusFilter } from './useStatusFilter'
 
 /** The start screen after sign-in: every map of this phone (or reviewer) and how it is doing. */
 export function MapsScreen() {

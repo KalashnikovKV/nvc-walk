@@ -23,6 +23,10 @@ export class ApiError extends Error {
   }
 }
 
+/** Whether an error is the service's answer with this HTTP status (401: no session, 410: gone). */
+export const hasStatus = (error: unknown, status: number): boolean =>
+  error instanceof ApiError && error.status === status
+
 /** The service answers `{ detail: string }`, or `{ detail: { message } }` for a rejected bundle. */
 export async function toApiError(response: Response): Promise<ApiError> {
   const body: unknown = await response.json().catch(() => null)

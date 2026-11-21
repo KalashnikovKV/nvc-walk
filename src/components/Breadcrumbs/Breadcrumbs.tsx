@@ -1,6 +1,10 @@
 import { Link } from 'react-router'
 import styles from './Breadcrumbs.module.css'
-import type { BreadcrumbsProps } from './Breadcrumbs.types'
+
+/** One step of the path; the last one is the current page and has no link. */
+type Crumb = { label: string; to?: string }
+
+export type BreadcrumbsProps = { items: Crumb[] }
 
 /**
  * Where the page sits: My maps › Map of 3 Nov, 17:03 › Walk check. The first crumb carries a

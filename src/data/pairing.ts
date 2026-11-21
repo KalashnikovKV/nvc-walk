@@ -33,6 +33,11 @@ export class PairingSession {
   private readonly pollMs: number
   private timer: ReturnType<typeof setTimeout> | undefined
   private stopped = false
+  private readonly resume = () => {
+    if (document.hidden) return
+    document.removeEventListener('visibilitychange', this.resume)
+    void this.claim()
+  }
 
   constructor(
     onChange: (state: PairingState) => void,
@@ -52,6 +57,7 @@ export class PairingSession {
   stop(): void {
     this.stopped = true
     clearTimeout(this.timer)
+    document.removeEventListener('visibilitychange', this.resume)
   }
 
   private async requestCode(): Promise<void> {
@@ -72,7 +78,11 @@ export class PairingSession {
   }
 
   private scheduleClaim(): void {
-    this.timer = setTimeout(() => void this.claim(), this.pollMs)
+    this.timer = setTimeout(() => {
+      // A tab nobody looks at does not poll; it asks once when it is shown again.
+      if (document.hidden) document.addEventListener('visibilitychange', this.resume)
+      else void this.claim()
+    }, this.pollMs)
   }
 
   private async claim(): Promise<void> {

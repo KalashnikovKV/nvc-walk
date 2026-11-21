@@ -12,6 +12,14 @@ const MAX_STEP_SEC = 0.05
 const REPORT_EVERY_MS = 200
 const SPAWN_CLEARANCE_M = 0.05
 
+/** The screen shows standing time to 0.1 s, so a smaller change is not worth a re-render. */
+const isNewProgress = (next: WalkProgress, shown: WalkProgress | null) =>
+  !shown ||
+  next.grounded !== shown.grounded ||
+  next.fell !== shown.fell ||
+  next.crossed !== shown.crossed ||
+  Math.round(next.groundedFor * 10) !== Math.round(shown.groundedFor * 10)
+
 export type Walk = {
   setHeight(meters: number): void
   dispose(): void
@@ -42,7 +50,7 @@ export async function createWalk(
   ])
   signal.throwIfAborted()
 
-  const { renderer, scene } = createStage(canvas)
+  const { renderer, scene, dispose: disposeStage } = createStage(canvas)
   scene.add(visual.scene)
   const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 20)
   const stopWatchingSize = watchCanvasSize(canvas, (width, height) => {
@@ -51,67 +59,76 @@ export async function createWalk(
     camera.updateProjectionMatrix()
   })
 
-  const ground = toTriMesh(collision.scene)
-  const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
-  world.createCollider(
-    RAPIER.ColliderDesc.trimesh(ground.vertices, ground.indices),
-    world.createRigidBody(RAPIER.RigidBodyDesc.fixed()),
-  )
-  const spawn = new THREE.Vector3(0, ground.bounds.max.y + heightM + SPAWN_CLEARANCE_M, 0)
-  const character = new Character(RAPIER, world, spawn, heightM)
-  scene.add(character.mesh)
-
-  const tracker = new WalkTracker({
-    minX: ground.bounds.min.x,
-    maxX: ground.bounds.max.x,
-    minZ: ground.bounds.min.z,
-    maxZ: ground.bounds.max.z,
-    floorY: ground.bounds.min.y,
-  })
-  const keyboard = createKeyboard()
-  const orbit = createOrbit(canvas)
-
-  let frame = 0
-  let last = performance.now()
-  let reportedAt = 0
-  const tick = (now: number) => {
-    const dt = Math.min((now - last) / 1000, MAX_STEP_SEC)
-    last = now
-
-    const { yaw, pitch } = orbit.angles
-    const at = character.step(dt, keyboard.intent(), yaw)
-    world.step()
-    const progress = tracker.update(
-      { x: at.x, z: at.z, feetY: character.feetY, grounded: character.grounded },
-      dt,
+  // The renderer and the observer exist from here on: if the rest of the setup throws, they go.
+  try {
+    const ground = toTriMesh(collision.scene)
+    const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
+    world.createCollider(
+      RAPIER.ColliderDesc.trimesh(ground.vertices, ground.indices),
+      world.createRigidBody(RAPIER.RigidBodyDesc.fixed()),
     )
+    const spawn = new THREE.Vector3(0, ground.bounds.max.y + heightM + SPAWN_CLEARANCE_M, 0)
+    const character = new Character(RAPIER, world, spawn, heightM)
+    scene.add(character.mesh)
 
-    camera.position.set(
-      at.x + Math.sin(yaw) * Math.cos(pitch) * CAMERA_DISTANCE_M,
-      at.y + Math.sin(pitch) * CAMERA_DISTANCE_M,
-      at.z + Math.cos(yaw) * Math.cos(pitch) * CAMERA_DISTANCE_M,
-    )
-    camera.lookAt(at.x, at.y + character.centerHeight, at.z)
-    renderer.render(scene, camera)
+    const tracker = new WalkTracker({
+      minX: ground.bounds.min.x,
+      maxX: ground.bounds.max.x,
+      minZ: ground.bounds.min.z,
+      maxZ: ground.bounds.max.z,
+      floorY: ground.bounds.min.y,
+    })
+    const keyboard = createKeyboard()
+    const orbit = createOrbit(canvas)
 
-    if (now - reportedAt > REPORT_EVERY_MS) {
-      onProgress(progress)
-      reportedAt = now
+    let frame = 0
+    let last = performance.now()
+    let reportedAt = 0
+    let reported: WalkProgress | null = null
+    const tick = (now: number) => {
+      const dt = Math.min((now - last) / 1000, MAX_STEP_SEC)
+      last = now
+
+      const { yaw, pitch } = orbit.angles
+      const at = character.step(dt, keyboard.intent(), yaw)
+      world.step()
+      const progress = tracker.update(
+        { x: at.x, z: at.z, feetY: character.feetY, grounded: character.grounded },
+        dt,
+      )
+
+      camera.position.set(
+        at.x + Math.sin(yaw) * Math.cos(pitch) * CAMERA_DISTANCE_M,
+        at.y + Math.sin(pitch) * CAMERA_DISTANCE_M,
+        at.z + Math.cos(yaw) * Math.cos(pitch) * CAMERA_DISTANCE_M,
+      )
+      camera.lookAt(at.x, at.y + character.centerHeight, at.z)
+      renderer.render(scene, camera)
+
+      if (now - reportedAt > REPORT_EVERY_MS && isNewProgress(progress, reported)) {
+        onProgress(progress)
+        reported = progress
+        reportedAt = now
+      }
+      frame = requestAnimationFrame(tick)
     }
     frame = requestAnimationFrame(tick)
-  }
-  frame = requestAnimationFrame(tick)
 
-  return {
-    setHeight: (meters) => character.setHeight(meters),
-    dispose() {
-      cancelAnimationFrame(frame)
-      keyboard.dispose()
-      orbit.dispose()
-      character.dispose()
-      world.free()
-      stopWatchingSize()
-      renderer.dispose()
-    },
+    return {
+      setHeight: (meters) => character.setHeight(meters),
+      dispose() {
+        cancelAnimationFrame(frame)
+        keyboard.dispose()
+        orbit.dispose()
+        character.dispose()
+        world.free()
+        stopWatchingSize()
+        disposeStage()
+      },
+    }
+  } catch (error) {
+    stopWatchingSize()
+    disposeStage()
+    throw error
   }
 }

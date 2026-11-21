@@ -3,7 +3,8 @@ import { PackageFile, type JobStatus } from './types'
 /** React Query keys in one place, so a change knows exactly what to refetch. */
 export const queryKeys = {
   session: ['session'] as const,
-  jobs: ['jobs'] as const,
+  /** Every list of jobs, whatever its filter. */
+  jobs: ['jobs', 'list'] as const,
   jobList: (status: JobStatus | null) => ['jobs', 'list', { status }] as const,
   job: (jobId: string) => ['jobs', 'detail', jobId] as const,
   captureCamera: (jobId: string) => ['jobs', 'detail', jobId, PackageFile.CaptureCamera] as const,

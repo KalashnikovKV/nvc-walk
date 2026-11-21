@@ -25,6 +25,7 @@ describe('MapScreen', () => {
     expect(screen.getByText(/20% of the visual mesh/)).toBeInTheDocument()
     expect(screen.getByText('6 MB')).toBeInTheDocument()
     expect(screen.getByText('0.80 × 0.80 m')).toBeInTheDocument()
+    expect(screen.getByText(/zone 80 × 80 cm/)).toBeInTheDocument()
     expect(screen.getByRole('list', { name: 'Build warnings' })).toHaveTextContent(
       'The capture is short.',
     )
@@ -39,6 +40,30 @@ describe('MapScreen', () => {
     expect(screen.getByText('How to open the map in Godot')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /My maps/ })).toHaveAttribute('href', '/maps')
+  })
+
+  it('shows the zone the sensor measured, and no share for an empty visual mesh', async () => {
+    signedIn()
+    vi.spyOn(api.jobs, 'get').mockResolvedValue(
+      job({
+        metrics: { ...metrics, visual_triangles: 0, collision_triangles: 0, zone_m: [1.2, 0.5] },
+      }),
+    )
+
+    renderApp('/maps/job_1')
+
+    expect(await screen.findByText(/zone 120 × 50 cm/)).toBeInTheDocument()
+    expect(screen.getByText(/^— of the visual mesh/)).toBeInTheDocument()
+    expect(screen.queryByText(/NaN|Infinity/)).not.toBeInTheDocument()
+  })
+
+  it('leaves the zone out while the build has measured nothing', async () => {
+    signedIn()
+    vi.spyOn(api.jobs, 'get').mockResolvedValue(job({ status: 'queued' }))
+
+    renderApp('/maps/job_1')
+
+    expect(await screen.findByText(/real size from the sensor/)).not.toHaveTextContent('zone')
   })
 
   it('shows how fresh the status of a building map is and refreshes it on request', async () => {

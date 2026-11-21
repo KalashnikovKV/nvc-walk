@@ -1,6 +1,5 @@
 import { useSearchParams } from 'react-router'
-import { isJobStatus } from '../jobs'
-import type { JobStatus } from '../types'
+import { isJobStatus, type JobStatus } from '@/data'
 
 /** The status filter lives in `?status=`, so a filtered list can be bookmarked and shared. */
 export function useStatusFilter() {

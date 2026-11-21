@@ -18,7 +18,7 @@ export async function renderFromCapture(
   const map = await new GLTFLoader().loadAsync(mapUrl)
   signal.throwIfAborted()
 
-  const { renderer, scene } = createStage(canvas)
+  const { renderer, scene, dispose } = createStage(canvas)
   scene.add(map.scene)
   const view = toPerspectiveCamera(camera)
   const stopWatchingSize = watchCanvasSize(canvas, (width, height) => {
@@ -29,7 +29,7 @@ export async function renderFromCapture(
   return {
     dispose() {
       stopWatchingSize()
-      renderer.dispose()
+      dispose()
     },
   }
 }

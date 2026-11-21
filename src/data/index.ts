@@ -1,6 +1,6 @@
 // The 3D engine (three.js, Rapier) is in ./scene and the QR pairing in ./pairing: imported only
 // by the screens that need them, so they stay out of the first bundle.
-export { ApiClient, ApiError, api, toApiError } from './api'
+export { ApiClient, ApiError, api, hasStatus, toApiError } from './api'
 export { bundleParts, inspectBundle, isComplete } from './captureBundle'
 export {
   isInProgress,

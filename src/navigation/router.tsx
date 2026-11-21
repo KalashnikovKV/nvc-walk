@@ -1,9 +1,9 @@
 import type { ComponentType } from 'react'
 import { createBrowserRouter, Navigate, type RouteObject } from 'react-router'
-import { AppLayout } from '@/components'
+import { AppLayout, Loading } from '@/components'
 import { ErrorScreen } from '@/screens/ErrorScreen'
+import { RoutePath, routes } from '@/res'
 import { RequireSession } from './RequireSession'
-import { RoutePath, routes } from './routes'
 
 /** A screen loaded as its own chunk on first visit: the walk screen carries three.js and Rapier. */
 const screen = (load: () => Promise<ComponentType>) => async () => ({ Component: await load() })
@@ -12,6 +12,8 @@ const screen = (load: () => Promise<ComponentType>) => async () => ({ Component:
 export const appRoutes: RouteObject[] = [
   {
     element: <AppLayout />,
+    // Shown while the chunk of the first screen loads: the layout itself is not there yet.
+    hydrateFallbackElement: <Loading label="Opening the page…" />,
     errorElement: <ErrorScreen />,
     children: [
       {

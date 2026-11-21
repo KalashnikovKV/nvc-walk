@@ -1,4 +1,5 @@
 import { CROSS_SHARE, FALL_MARGIN_M, STAND_SECONDS } from '@/res'
+import { formatOneDecimal } from '@/utils'
 import {
   WalkStepId,
   WalkStepState,
@@ -38,16 +39,13 @@ export class WalkTracker {
   }
 
   private visit(x: number, z: number): Box {
-    const v = this.visited
-    this.visited = v
-      ? {
-          minX: Math.min(v.minX, x),
-          maxX: Math.max(v.maxX, x),
-          minZ: Math.min(v.minZ, z),
-          maxZ: Math.max(v.maxZ, z),
-        }
-      : { minX: x, maxX: x, minZ: z, maxZ: z }
-    return this.visited
+    // One box for the whole walk, widened in place: this runs every frame.
+    const v = (this.visited ??= { minX: x, maxX: x, minZ: z, maxZ: z })
+    v.minX = Math.min(v.minX, x)
+    v.maxX = Math.max(v.maxX, x)
+    v.minZ = Math.min(v.minZ, z)
+    v.maxZ = Math.max(v.maxZ, z)
+    return v
   }
 
   private spansMap(v: Box): boolean {
@@ -58,8 +56,6 @@ export class WalkTracker {
     )
   }
 }
-
-const seconds = (value: number) => value.toLocaleString('en-GB', { maximumFractionDigits: 1 })
 
 /**
  * The acceptance of US-4.1 as a checklist: each step starts open and closes as the builder
@@ -75,7 +71,7 @@ export function walkSteps(progress: WalkProgress | null): WalkStep[] {
       id: WalkStepId.Stand,
       label: `Stand on the map for ${STAND_SECONDS} s`,
       state: standDone ? WalkStepState.Done : WalkStepState.Todo,
-      detail: standDone ? undefined : `${seconds(stood)} of ${STAND_SECONDS} s`,
+      detail: standDone ? undefined : `${formatOneDecimal(stood)} of ${STAND_SECONDS} s`,
     },
     {
       id: WalkStepId.Cross,

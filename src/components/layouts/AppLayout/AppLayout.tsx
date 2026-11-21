@@ -1,8 +1,10 @@
-import { Link, Outlet, useNavigate } from 'react-router'
+import { Link, Outlet, useNavigate, useNavigation } from 'react-router'
 import { SessionKind } from '@/data'
 import { useSessionQuery, useSignOut } from '@/data/hooks'
-import { routes } from '@/navigation/routes'
-import { Button, ButtonVariant } from '../../Button'
+import { routes } from '@/res'
+import { Button } from '../../Button/Button'
+import { ButtonVariant } from '../../Button/buttonClassName'
+import { Loading } from '../../Loading/Loading'
 import styles from './AppLayout.module.css'
 
 /** Frame of every screen: the brand, who is signed in and how to leave, how long data is kept. */
@@ -10,6 +12,8 @@ export function AppLayout() {
   const { data: session } = useSessionQuery()
   const signOut = useSignOut()
   const navigate = useNavigate()
+  // The chunk of the next screen is loading: the page stays as it is, so say that it is coming.
+  const opening = useNavigation().state === 'loading'
   const reviewer = session?.kind === SessionKind.Guest
 
   return (
@@ -38,6 +42,7 @@ export function AppLayout() {
         )}
       </header>
       <main className={styles.main}>
+        {opening && <Loading label="Opening the page…" />}
         <Outlet />
       </main>
       <footer className={styles.footer}>

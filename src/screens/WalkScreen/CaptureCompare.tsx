@@ -1,6 +1,7 @@
 import { useState } from 'react'
+import { Button, ButtonVariant } from '@/components'
 import { api, PackageFile } from '@/data'
-import { useCaptureCamera } from '@/data/scene'
+import { useCaptureCamera } from '@/data/hooks'
 import { CAPTURE_VIEW_MAX_HEIGHT_PX } from '@/res'
 import styles from './CaptureCompare.module.css'
 import { MapFromCapture } from './MapFromCapture'
@@ -11,8 +12,10 @@ import { CompareMode, type CaptureCompareProps } from './WalkScreen.types'
  * between them shows at once whether the map matches the real place.
  */
 export function CaptureCompare({ jobId }: CaptureCompareProps) {
-  const { data: camera, isPending } = useCaptureCamera(jobId)
+  const { data: camera, isPending, isError, refetch } = useCaptureCamera(jobId)
   const [mode, setMode] = useState<CompareMode>(CompareMode.Photo)
+  // The map is drawn once, on first sight, and then only hidden: a new WebGL view per switch is slow.
+  const [mapShown, setMapShown] = useState(false)
   const [photoFailed, setPhotoFailed] = useState(false)
   const ratio = camera ? camera.width / camera.height : 4 / 3
 
@@ -34,7 +37,10 @@ export function CaptureCompare({ jobId }: CaptureCompareProps) {
             <button
               type="button"
               aria-pressed={mode === CompareMode.Map}
-              onClick={() => setMode(CompareMode.Map)}
+              onClick={() => {
+                setMode(CompareMode.Map)
+                setMapShown(true)
+              }}
             >
               Map
             </button>
@@ -60,7 +66,9 @@ export function CaptureCompare({ jobId }: CaptureCompareProps) {
             onError={() => setPhotoFailed(true)}
           />
         )}
-        {camera && mode === CompareMode.Map && <MapFromCapture jobId={jobId} camera={camera} />}
+        {camera && mapShown && (
+          <MapFromCapture jobId={jobId} camera={camera} hidden={mode !== CompareMode.Map} />
+        )}
       </div>
 
       <p className={styles.note}>
@@ -68,8 +76,15 @@ export function CaptureCompare({ jobId }: CaptureCompareProps) {
           ? 'Loading the camera position…'
           : camera
             ? 'The map is drawn from the same camera as the photo. If the outlines match, the map is right.'
-            : 'This build has no camera position, so only the photo is shown.'}
+            : isError
+              ? 'The photo position could not be loaded, so only the photo is shown. Try again.'
+              : 'This build has no camera position, so only the photo is shown.'}
       </p>
+      {isError && (
+        <Button variant={ButtonVariant.Secondary} onClick={() => void refetch()}>
+          Try again
+        </Button>
+      )}
     </section>
   )
 }

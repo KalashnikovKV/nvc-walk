@@ -6,7 +6,11 @@ import styles from './MetricGrid.module.css'
 type Metric = { name: string; value: string; limit: string }
 
 function toMetrics(metrics: JobMetrics): Metric[] {
-  const share = Math.round((metrics.collision_triangles / metrics.visual_triangles) * 100)
+  // An empty visual mesh has no share to show.
+  const share =
+    metrics.visual_triangles > 0
+      ? `${Math.round((metrics.collision_triangles / metrics.visual_triangles) * 100)}%`
+      : '—'
   const [width, depth] = metrics.zone_m
   return [
     {
@@ -17,7 +21,7 @@ function toMetrics(metrics: JobMetrics): Metric[] {
     {
       name: 'Collision mesh',
       value: formatCount(metrics.collision_triangles),
-      limit: `${share}% of the visual mesh · up to 25%, at least 100 faces`,
+      limit: `${share} of the visual mesh · up to 25%, at least 100 faces`,
     },
     { name: 'Visual mesh file', value: formatFileSize(metrics.map_bytes), limit: 'up to 25 MB' },
     {

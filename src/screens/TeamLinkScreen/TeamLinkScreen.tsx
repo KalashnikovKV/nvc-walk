@@ -1,11 +1,9 @@
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { Alert, AlertTone, Button, PageHeader, QueryError } from '@/components'
-import { ApiError } from '@/data'
+import { hasStatus } from '@/data'
 import { useRedeemTeamLink } from '@/data/hooks'
-import { routes } from '@/navigation/routes'
+import { routes } from '@/res'
 import styles from './TeamLinkScreen.module.css'
-
-const GONE = 410
 
 /**
  * A one-time link from the NVC Maps team (`nvc-service login-link`), for support cases. It
@@ -19,7 +17,7 @@ export function TeamLinkScreen() {
 
   if (!token) return <Navigate to={routes.login()} replace />
 
-  const spent = redeem.error instanceof ApiError && redeem.error.status === GONE
+  const spent = hasStatus(redeem.error, 410)
   return (
     <>
       <PageHeader title="Sign in with a team link">

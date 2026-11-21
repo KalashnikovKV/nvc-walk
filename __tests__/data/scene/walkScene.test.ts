@@ -9,7 +9,7 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WalkProgress } from '@/data'
-import { parseCaptureCamera } from '@/data/scene/captureCamera'
+import { parseCaptureCamera } from '@/data/captureCamera'
 import { createWalk } from '@/data/scene/createWalk'
 import { renderFromCapture } from '@/data/scene/renderFromCapture'
 
@@ -118,6 +118,51 @@ describe('createWalk', () => {
     walk.dispose()
     expect(loop.pending).toBe(false)
     expect(renderer.dispose).toHaveBeenCalled()
+    expect(observers.every((observer) => observer.disconnected)).toBe(true)
+  })
+
+  it('reports only what changed on the screen', async () => {
+    const loop = frames()
+    const progress: WalkProgress[] = []
+    const walk = await createWalk(canvas(), source, {
+      heightM: 0.11,
+      onProgress: (next) => progress.push(next),
+      signal: new AbortController().signal,
+    })
+
+    // Frames 250 ms apart: the standing time moves by 0.05 s each, so every second frame
+    // changes nothing the screen can show.
+    const start = performance.now()
+    for (let frame = 1; frame <= 40; frame += 1) loop.run(start + frame * 250)
+
+    expect(progress.length).toBeLessThan(35)
+    const shown = (item: WalkProgress) => ({
+      ...item,
+      groundedFor: Math.round(item.groundedFor * 10),
+    })
+    progress.slice(1).forEach((item, at) => {
+      expect(shown(item)).not.toEqual(shown(progress[at] as WalkProgress))
+    })
+    walk.dispose()
+  })
+
+  it('frees the renderer and the canvas observer when the setup fails', async () => {
+    frames()
+    const real = vi.mocked(GLTFLoader.prototype.loadAsync).getMockImplementation()
+    const broken = { scene: new THREE.Group().add(new THREE.Mesh(new THREE.BufferGeometry())) }
+    vi.mocked(GLTFLoader.prototype.loadAsync)
+      .mockImplementationOnce(real as never)
+      .mockImplementationOnce(() => Promise.resolve(broken) as never)
+
+    await expect(
+      createWalk(canvas(), source, {
+        heightM: 0.11,
+        onProgress: vi.fn(),
+        signal: new AbortController().signal,
+      }),
+    ).rejects.toBeInstanceOf(TypeError)
+
+    expect(renderer.dispose).toHaveBeenCalledTimes(1)
     expect(observers.every((observer) => observer.disconnected)).toBe(true)
   })
 

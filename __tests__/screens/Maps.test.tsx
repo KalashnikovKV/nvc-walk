@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api, ApiError, type SampleCapture, type Session } from '@/data'
 import { AddCaptureDialog } from '@/screens/MapsScreen/AddCaptureDialog'
@@ -174,7 +174,7 @@ describe('AddCaptureDialog', () => {
         finish = resolve
       })
     })
-    const { pick } = open()
+    const { pick, container } = open()
     const file = captureFile(COMPLETE_CAPTURE)
 
     expect(submit()).toBeDisabled()
@@ -193,9 +193,17 @@ describe('AddCaptureDialog', () => {
     const progress = await screen.findByRole('progressbar', { name: 'Sending the capture' })
     await waitFor(() => expect(progress).toHaveValue(0.4))
     expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled()
-    // A dialog that is sending a capture does not close.
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    // Closing it (× or Esc on the native dialog) hides it, but the sending goes on and
+    // opening it again shows how far it is.
+    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Add capture file' }))
+    expect(screen.getByRole('progressbar')).toHaveValue(0.4)
+    expect(screen.getByRole('button', { name: 'Sending…' })).toBeDisabled()
+    act(() => container.querySelector('dialog')?.close())
+    await waitFor(() => expect(screen.queryByRole('progressbar')).not.toBeInTheDocument())
+    fireEvent.click(screen.getByRole('button', { name: 'Add capture file' }))
     expect(screen.getByRole('progressbar')).toBeInTheDocument()
 
     finish(job({ id: 'job_9', status: 'queued' }))

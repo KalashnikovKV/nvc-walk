@@ -1,7 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { formatAgo, formatCount, formatDuration, formatFileSize, formatMeters } from '@/utils'
+import {
+  formatAgo,
+  formatCount,
+  formatDuration,
+  formatFileSize,
+  formatMeters,
+  formatOneDecimal,
+} from '@/utils'
 
 describe('format', () => {
+  it('keeps one decimal and drops a zero one', () => {
+    expect(formatOneDecimal(4.26)).toBe('4.3')
+    expect(formatOneDecimal(12)).toBe('12')
+  })
+
   it('shows small files in kilobytes and never as zero', () => {
     expect(formatFileSize(48_720)).toBe('48 KB')
     expect(formatFileSize(10)).toBe('1 KB')

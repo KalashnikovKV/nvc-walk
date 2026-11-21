@@ -1,7 +1,7 @@
 import { Link } from 'react-router'
 import { StatusBadge } from '@/components'
 import { mapTitle } from '@/data'
-import { routes } from '@/navigation/routes'
+import { routes } from '@/res'
 import { formatDateTime } from '@/utils'
 import styles from './JobList.module.css'
 import type { JobListProps } from './MapsScreen.types'

@@ -1,4 +1,3 @@
-// @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pairing, PairingService, PairingState, PairingStatus } from '@/data'
 import { PairingSession } from '@/data/pairing'
@@ -136,5 +135,46 @@ describe('PairingSession', () => {
 
     expect(service.claim).not.toHaveBeenCalled()
     expect(states.map((state) => state.kind)).toEqual(['waiting'])
+  })
+
+  describe('in a tab nobody looks at', () => {
+    const tab = (hidden: boolean) => {
+      vi.spyOn(document, 'hidden', 'get').mockReturnValue(hidden)
+      document.dispatchEvent(new Event('visibilitychange'))
+    }
+
+    it('does not ask while hidden, and asks once when shown again', async () => {
+      tab(true)
+      const service = fakeService(['connected'])
+      new PairingSession((state) => states.push(state), service, POLL_MS).start()
+      await settle()
+
+      await vi.advanceTimersByTimeAsync(POLL_MS * 5)
+      expect(service.claim).not.toHaveBeenCalled()
+
+      // Another change that leaves it hidden is no reason to ask.
+      document.dispatchEvent(new Event('visibilitychange'))
+      expect(service.claim).not.toHaveBeenCalled()
+
+      tab(false)
+      await settle()
+      expect(service.claim).toHaveBeenCalledTimes(1)
+      expect(states.at(-1)).toEqual({ kind: 'connected' })
+    })
+
+    it('forgets the tab once stopped', async () => {
+      tab(true)
+      const service = fakeService(['connected'])
+      const session = new PairingSession((state) => states.push(state), service, POLL_MS)
+      session.start()
+      await settle()
+      await vi.advanceTimersByTimeAsync(POLL_MS)
+
+      session.stop()
+      tab(false)
+      await settle()
+
+      expect(service.claim).not.toHaveBeenCalled()
+    })
   })
 })

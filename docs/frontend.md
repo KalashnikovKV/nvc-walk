@@ -67,7 +67,7 @@ six layers, each importing only the layers below it. Server state lives in TanSt
 ```text
 src/
 ├── main.tsx, App.tsx    entry; React Query and the router
-├── navigation/          router.tsx (lazy screens), RequireSession (guard), routes.ts (addresses)
+├── navigation/          router.tsx (lazy screens), RequireSession (guard)
 ├── screens/             one folder per screen, with the components only that screen uses
 │   ├── SignInScreen/    QR code and code that connect this computer to the phone
 │   ├── TeamLinkScreen/  one-time link from the NVC Maps team
@@ -80,13 +80,19 @@ src/
 ├── data/                everything that is not UI
 │   ├── api.ts           ApiClient and the `api` facade
 │   ├── queryClient.ts   one error policy for every request
-│   ├── hooks/           React Query hooks
+│   ├── hooks/           React Query hooks (session, jobs, upload, capture camera, pairing)
 │   ├── scene/           three.js + Rapier: the walk and the map from the capture camera
 │   └── types/           API types generated from OpenAPI, domain types
-├── res/                 constants, design tokens, global styles
-└── utils/               formatting, zip reader, logger
+├── res/                 constants, routes.ts (addresses), design tokens, global styles
+└── utils/               formatting, zip reader, logger, useNow
 __tests__/               the same layers, plus fixtures
 ```
+
+A shared component is one folder: `Name.tsx` with its props type, `Name.module.css`, and a
+`.ts` file beside it only for runtime values (`AlertTone`, `ButtonVariant`), which a `.tsx`
+may not export next to a component. Components have no `index.ts`: `src/components/index.ts`
+re-exports from the files. A screen keeps the props types of its several files in
+`NameScreen.types.ts`.
 
 ### Architecture
 
@@ -122,7 +128,7 @@ flowchart TB
 
 ### Routes and user flow
 
-Five routes, declared once in `src/navigation/routes.ts`; links are built from the same
+Five routes, declared once in `src/res/routes.ts`; links are built from the same
 patterns with React Router's `generatePath`, so a link cannot point to a route that does not
 exist. Every screen is loaded on first visit.
 
@@ -156,13 +162,13 @@ The full scenarios with their error branches are in the UX specification:
 
 ### State management
 
-| State                                   | Where it lives                        | Why                                                              |
-| --------------------------------------- | ------------------------------------- | ---------------------------------------------------------------- |
-| Session, jobs, samples, capture camera  | TanStack Query cache (global)         | It is the server's data: cached, shared between screens, polled  |
-| Status filter of the list               | The address, `?status=`               | A filtered list can be bookmarked and survives a reload          |
-| Open dialog, chosen file, consent, mode | `useState` in the component           | Nobody else reads it                                             |
-| Pairing with the phone                  | `PairingSession` class + `usePairing` | A timed protocol, tested without React                           |
-| Walk progress                           | `WalkTracker` class + `useWalk`       | Produced 60 times a second by the physics loop, reported at 5 Hz |
+| State                                   | Where it lives                        | Why                                                                                                         |
+| --------------------------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Session, jobs, samples, capture camera  | TanStack Query cache (global)         | It is the server's data: cached, shared between screens, polled                                             |
+| Status filter of the list               | The address, `?status=`               | A filtered list can be bookmarked and survives a reload                                                     |
+| Open dialog, chosen file, consent, mode | `useState` in the component           | Nobody else reads it                                                                                        |
+| Pairing with the phone                  | `PairingSession` class + `usePairing` | A timed protocol, tested without React                                                                      |
+| Walk progress                           | `WalkTracker` class + `useWalk`       | Produced 60 times a second by the physics loop, reported at most 5 times a second, and only when it changed |
 
 A client store (Redux, Zustand) is not used because there is no client-only state shared
 between screens: everything two screens both need comes from the server and is already in the
@@ -283,7 +289,7 @@ export function MapScreen() {
 | 16  | Global error handler                                       | ✅     | Router `errorElement` (`ErrorScreen`) for screens; `QueryCache`/`MutationCache` for requests          |
 | 17  | Clear error messages                                       | ✅     | The service's own words in an `Alert`, always with _Try again_ or _Reload page_                       |
 | 18  | 401 / 403 / 404 / 500 handled                              | ✅     | 401: back to sign-in; 403, 404: message and the way back; 5xx and offline: two retries, then message  |
-| 19  | Unit tests for 3+ components or services                   | ✅     | 166 tests in 29 files                                                                                 |
+| 19  | Unit tests for 3+ components or services                   | ✅     | 178 tests in 31 files                                                                                 |
 | 20  | Integration tests                                          | ✅     | Whole-app tests through the router with a faked service (`__tests__/screens`, `__tests__/navigation`) |
 | 21  | No tokens in code, no unhandled API errors, no `any`       | ✅     | The session is an httpOnly cookie; `no-explicit-any` in ESLint                                        |
 | 22  | No inline styles without a reason                          | ✅     | One, in `CaptureCompare`: the frame takes the proportions of the photo, known at run time             |
@@ -296,7 +302,7 @@ export function MapScreen() {
 | 1 Advanced architecture | Layered (clean) architecture    | ✅     | Six layers, dependency rule checked by `no-restricted-imports`                 |
 | 1 Advanced architecture | Micro frontends, BFF            | ❌     | One team and five screens: nothing to split                                    |
 | 3 Performance           | Code splitting and lazy loading | ✅     | First bundle 285 KB; walk chunk 2.65 MB and QR chunk 26 KB on demand           |
-| 3 Performance           | Memoization                     | ✅     | Query cache; `useMemo` for the walk source so the scene is not rebuilt         |
+| 3 Performance           | Memoization                     | ✅     | Query cache; the walk scene is rebuilt only when the map's URLs change         |
 | 3 Performance           | Bundle size analysis            | ✅     | Sizes above are from `npm run build`                                           |
 | 3 Performance           | Web Workers, Lighthouse report  | ❌     | Physics runs in WASM on the main thread; Lighthouse was not measured           |
 | 4 Advanced UI/UX        | Custom component kit            | ✅     | `src/components`, tokens in `src/res/styles/tokens.css`                        |

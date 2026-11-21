@@ -21,4 +21,4 @@ export const CompareMode = {
 
 export type CompareMode = (typeof CompareMode)[keyof typeof CompareMode]
 
-export type MapFromCaptureProps = { jobId: string; camera: CaptureCamera }
+export type MapFromCaptureProps = { jobId: string; camera: CaptureCamera; hidden: boolean }

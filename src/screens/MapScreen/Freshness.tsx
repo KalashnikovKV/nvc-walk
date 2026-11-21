@@ -1,6 +1,5 @@
 import { Button, ButtonVariant } from '@/components'
-import { useNow } from '@/data/hooks'
-import { formatAgo } from '@/utils'
+import { formatAgo, useNow } from '@/utils'
 import styles from './MapScreen.module.css'
 import type { FreshnessProps } from './MapScreen.types'
 

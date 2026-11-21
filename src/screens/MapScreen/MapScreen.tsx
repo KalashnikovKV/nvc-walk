@@ -8,8 +8,8 @@ import {
   StatusBadge,
   type LoadedJob,
 } from '@/components'
-import { api, isInProgress, JobStatus, mapTitle, PackageFile } from '@/data'
-import { routes } from '@/navigation/routes'
+import { api, isInProgress, JobStatus, mapTitle, PackageFile, type JobMetrics } from '@/data'
+import { routes } from '@/res'
 import { formatDateTime } from '@/utils'
 import { Freshness } from './Freshness'
 import { GodotGuide } from './GodotGuide'
@@ -23,15 +23,20 @@ export function MapScreen() {
   return <JobGate jobId={jobId}>{(loaded) => <MapReport {...loaded} />}</JobGate>
 }
 
+/** The measured zone in centimetres: 80 × 80 cm. */
+const formatZoneCm = ([width, depth]: JobMetrics['zone_m']) =>
+  `${Math.round(width * 100)} × ${Math.round(depth * 100)} cm`
+
 function MapReport({ job, updatedAt, refresh }: LoadedJob) {
   const warnings = job.metrics?.warnings ?? []
   const ready = job.status === JobStatus.Success
+  const zone = job.metrics && formatZoneCm(job.metrics.zone_m)
   return (
     <>
       <Breadcrumbs items={[{ label: 'My maps', to: routes.maps() }, { label: mapTitle(job) }]} />
       <PageHeader title={mapTitle(job)}>
-        Added <time dateTime={job.created_at}>{formatDateTime(job.created_at)}</time> · zone 80 × 80
-        cm · real size from the sensor, not rescaled
+        Added <time dateTime={job.created_at}>{formatDateTime(job.created_at)}</time>
+        {zone && ` · zone ${zone}`} · real size from the sensor, not rescaled
       </PageHeader>
       <div className={styles.status}>
         <StatusBadge status={job.status} />

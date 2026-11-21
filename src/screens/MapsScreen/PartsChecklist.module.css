@@ -1,0 +1,28 @@
+.check {
+  display: grid;
+  gap: 10px;
+}
+
+.parts {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.parts li[data-present='true'] span:first-child {
+  color: var(--success-text);
+}
+
+.parts li[data-present='false'] {
+  color: var(--error-text);
+  font-weight: 600;
+}
+
+.file {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.85em;
+  font-weight: 400;
+}

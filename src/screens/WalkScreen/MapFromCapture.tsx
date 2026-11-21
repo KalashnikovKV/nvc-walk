@@ -5,8 +5,8 @@ import { logger } from '@/utils'
 import styles from './CaptureCompare.module.css'
 import type { MapFromCaptureProps } from './WalkScreen.types'
 
-/** The map drawn from the camera of the capture photo, to lay over the photo. */
-export function MapFromCapture({ jobId, camera }: MapFromCaptureProps) {
+/** The map drawn from the camera of the capture photo, to lay over the photo; `hidden` shows the photo. */
+export function MapFromCapture({ jobId, camera, hidden }: MapFromCaptureProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [failed, setFailed] = useState(false)
 
@@ -38,11 +38,18 @@ export function MapFromCapture({ jobId, camera }: MapFromCaptureProps) {
     }
   }, [jobId, camera])
 
-  if (failed) return <div className={styles.missing}>The map did not load</div>
+  if (failed) {
+    return (
+      <div className={styles.missing} hidden={hidden}>
+        The map did not load
+      </div>
+    )
+  }
   return (
     <canvas
       ref={canvasRef}
       className={styles.canvas}
+      hidden={hidden}
       aria-label="The map from the same camera as the photo"
     />
   )

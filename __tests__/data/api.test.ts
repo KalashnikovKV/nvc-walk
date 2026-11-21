@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { ApiClient, ApiError, api, toApiError } from '@/data/api'
+import { ApiClient, ApiError, api, hasStatus, toApiError } from '@/data/api'
 
 const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status })
 
@@ -22,6 +22,15 @@ describe('toApiError', () => {
   it('falls back when the body is not JSON', async () => {
     const error = await toApiError(new Response('<html>', { status: 502 }))
     expect(error.message).toBe('NVC Maps did not answer. Try again in a moment.')
+  })
+})
+
+describe('hasStatus', () => {
+  it('tells the status of an ApiError and nothing else', () => {
+    expect(hasStatus(new ApiError(401, 'No session.'), 401)).toBe(true)
+    expect(hasStatus(new ApiError(500, 'Broken.'), 401)).toBe(false)
+    expect(hasStatus(new Error('401'), 401)).toBe(false)
+    expect(hasStatus(undefined, 401)).toBe(false)
   })
 })
 

@@ -1,9 +1,19 @@
+import type { ReactNode } from 'react'
+import type { Job } from '@/data'
 import { useJob } from '@/data/hooks'
-import { routes } from '@/navigation/routes'
-import { Breadcrumbs } from '../Breadcrumbs'
-import { Loading } from '../Loading'
-import { QueryError } from '../QueryError'
-import type { JobGateProps } from './JobGate.types'
+import { routes } from '@/res'
+import { Breadcrumbs } from '../Breadcrumbs/Breadcrumbs'
+import { Loading } from '../Loading/Loading'
+import { QueryError } from '../QueryError/QueryError'
+
+/** A loaded job as a screen draws it, with the time it was read and the way to read it again. */
+export type LoadedJob = { job: Job; updatedAt: number; refresh: () => void }
+
+export type JobGateProps = {
+  jobId: string
+  /** Draws the screen once the job is there. */
+  children: (loaded: LoadedJob) => ReactNode
+}
 
 /**
  * Loads one job for a screen. While it loads the screen says so; after an error the way back

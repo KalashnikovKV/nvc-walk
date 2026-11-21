@@ -1,10 +1,11 @@
 import { Loading, QueryError } from '@/components'
 import { PairingStep } from '@/data'
-import { useNow, usePairing } from '@/data/hooks'
+import { usePairing } from '@/data/hooks'
 import { PAIRING_QR_SIZE_PX } from '@/res'
-import { formatDuration } from '@/utils'
+import { formatDuration, useNow } from '@/utils'
 import styles from './PairingPanel.module.css'
-import type { PairingPanelProps } from './SignInScreen.types'
+
+type PairingPanelProps = { onConnected: () => void }
 
 /** The QR code and the code that connect this computer to the NVC Maps app on a phone. */
 export function PairingPanel({ onConnected }: PairingPanelProps) {

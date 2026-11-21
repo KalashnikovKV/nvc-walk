@@ -10,6 +10,9 @@ const integer = new Intl.NumberFormat(LOCALE)
 const oneDecimal = new Intl.NumberFormat(LOCALE, { maximumFractionDigits: 1 })
 const meters = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: 2, maximumFractionDigits: 2 })
 
+/** One digit after the point, none when it is a whole number: 4.5, 12. */
+export const formatOneDecimal = (value: number) => oneDecimal.format(value)
+
 /** 3 Nov, 17:03 */
 export const formatDateTime = (iso: string) => dateTime.format(new Date(iso))
 
@@ -20,7 +23,7 @@ export const formatMeters = (value: number) => meters.format(value)
 export function formatFileSize(bytes: number): string {
   const kilobytes = bytes / 1024
   if (kilobytes < 1024) return `${integer.format(Math.max(1, Math.round(kilobytes)))} KB`
-  return `${oneDecimal.format(kilobytes / 1024)} MB`
+  return `${formatOneDecimal(kilobytes / 1024)} MB`
 }
 
 /** Seconds as m:ss, the way the walk HUD shows standing time. */

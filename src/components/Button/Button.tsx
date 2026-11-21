@@ -1,5 +1,7 @@
-import { ButtonVariant, type ButtonProps } from './Button.types'
-import { buttonClassName } from './buttonClassName'
+import type { ButtonHTMLAttributes } from 'react'
+import { buttonClassName, ButtonVariant } from './buttonClassName'
+
+export type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & { variant?: ButtonVariant }
 
 export function Button({
   variant = ButtonVariant.Primary,

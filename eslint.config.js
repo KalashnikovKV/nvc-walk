@@ -11,10 +11,8 @@ import tseslint from 'typescript-eslint'
 const LAYERS = ['res', 'utils', 'data', 'components', 'screens', 'navigation']
 
 // Deep imports allowed on purpose: data/hooks and data/scene stay out of the data barrel, so
-// three.js, Rapier and the QR library do not reach the first bundle; links import
-// navigation/routes directly, because the router imports the components that hold the links.
-const ALLOWED_DEEP = ['data/hooks', 'data/scene', 'navigation/routes']
-const LINKS = 'navigation/routes'
+// three.js, Rapier and the QR library do not reach the first bundle.
+const ALLOWED_DEEP = ['data/hooks', 'data/scene']
 
 function layerRules(layer) {
   const above = LAYERS.slice(LAYERS.indexOf(layer) + 1)
@@ -31,10 +29,8 @@ function layerRules(layer) {
     },
   ]
   if (above.length > 0) {
-    // Components and screens link to screens through navigation/routes.
-    const links = layer === 'components' || layer === 'screens' ? `(?!${LINKS}$)` : ''
     patterns.push({
-      regex: `^@/${links}(${above.join('|')})(/.*)?$`,
+      regex: `^@/(${above.join('|')})(/.*)?$`,
       message: `${layer} may import only the layers below it.`,
     })
   }
