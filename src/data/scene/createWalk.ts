@@ -1,4 +1,3 @@
-import RAPIER from '@dimforge/rapier3d-compat'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { WalkProgress, WalkSource } from '../types'
@@ -34,8 +33,10 @@ export async function createWalk(
   { heightM, onProgress, signal }: Options,
 ): Promise<Walk> {
   const loader = new GLTFLoader()
-  const [, visual, collision] = await Promise.all([
-    RAPIER.init(),
+  // The physics engine is its own chunk with a separate .wasm file: the browser downloads and
+  // compiles it while the map files arrive.
+  const [RAPIER, visual, collision] = await Promise.all([
+    import('@dimforge/rapier3d').then((module) => module.default),
     loader.loadAsync(source.mapUrl),
     loader.loadAsync(source.collisionUrl),
   ])

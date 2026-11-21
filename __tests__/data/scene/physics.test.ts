@@ -5,7 +5,7 @@
  * stands everywhere on the 80 cm zone and crosses it edge to edge.
  */
 import { readFile } from 'node:fs/promises'
-import RAPIER from '@dimforge/rapier3d-compat'
+import RAPIER from '@dimforge/rapier3d'
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { beforeAll, describe, expect, it } from 'vitest'
@@ -19,7 +19,6 @@ const HEIGHT = 0.11
 let ground: TriMesh
 
 beforeAll(async () => {
-  await RAPIER.init()
   const bytes = await readFile(new URL('../../fixtures/collision.glb', import.meta.url))
   const gltf = await new GLTFLoader().parseAsync(
     bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength),
