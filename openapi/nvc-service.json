@@ -4,7 +4,7 @@
     "title": "NVC Maps API",
     "summary": "Turn a phone capture of a place into a game map package and fetch it.",
     "description": "The job service of NVC Maps. The phone app sends a capture of a place (video, camera poses,\nLiDAR depth); the service queues it, a worker builds a map package from it (`map.glb`,\n`collision.glb`, `manifest.json`, `bounds.json`, `report.json`), and the phone or a signed-in\nbrowser reads the result.\n\n**Access.** There are no accounts. The phone registers once and sends its device key as a\nBearer token. A browser signs in with a session cookie that it gets by showing a QR code that\nthe phone approves. Reviewers get a workspace with sample captures from the reviewer link.\n\n**Errors** are JSON: `{\"detail\": \"<what happened and what to do>\"}`; the text is meant for\nthe user. A rejected bundle has `{\"detail\": {\"message\": ..., \"missing\": [...]}}`.\n\n**Limits.** 429 when a rate limit or the quota of three maps in progress is reached; an\nupload is at most 400 MB.\n\nGuides, concepts and runnable examples: `docs/api/` in the repository.\n",
-    "version": "1.0.0"
+    "version": "1.1.0"
   },
   "servers": [
     {
@@ -638,6 +638,92 @@
                       "detail": "Too many requests. Try again in a few minutes."
                     }
                   }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
+    },
+    "/t/{token}": {
+      "get": {
+        "tags": [
+          "Sign-in"
+        ],
+        "summary": "Open Test Link",
+        "description": "The reviewer link: a fresh workspace with the sample maps, removed after 7 days.\n\nA GET only creates an empty workspace for whoever opens it, so it is safe to follow. A\nbrowser that is already signed in keeps its session: a link on another site cannot sign\nit out of the phone's maps, and opening the link again keeps the reviewer's own builds.",
+        "operationId": "open_test_link",
+        "parameters": [
+          {
+            "name": "token",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The token of the reviewer link, from `nvc-service test-link`",
+              "title": "Token"
+            },
+            "description": "The token of the reviewer link, from `nvc-service test-link`"
+          },
+          {
+            "name": "user-agent",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "User-Agent"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "description": "A browser redirect. `Location: /maps` with `Set-Cookie: nvc_session=…` for a new reviewer workspace (or without a cookie when the browser is signed in already, which keeps its session); `Location: /login?link=expired` when the link was replaced or revoked.",
+            "headers": {
+              "Location": {
+                "description": "`/maps` or `/login?link=expired`",
+                "schema": {
+                  "type": "string"
+                }
+              },
+              "Set-Cookie": {
+                "description": "The reviewer session, only for a new workspace",
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "detail": "Too many requests. Try again in a few minutes."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
                 }
               }
             }
@@ -1409,6 +1495,29 @@
           }
         }
       }
+    },
+    "/api/health": {
+      "get": {
+        "tags": [
+          "Service"
+        ],
+        "summary": "Health",
+        "description": "Liveness for the container health check: the API answers and the database is reachable.\n\nNot logged and not counted in the request metrics; a failure answers 500.",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        },
+        "security": []
+      }
     }
   },
   "components": {
@@ -1545,6 +1654,27 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status",
+            "description": "Always `ok`; any failure answers 500 instead"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Health",
+        "description": "The service answers and its database is reachable.",
+        "examples": [
+          {
+            "status": "ok"
+          }
+        ]
       },
       "Job": {
         "properties": {
@@ -2133,6 +2263,10 @@
     {
       "name": "Samples",
       "description": "Captures recorded with the phone app that a reviewer builds without one."
+    },
+    {
+      "name": "Service",
+      "description": "Liveness for the container health check and the monitoring."
     }
   ]
 }

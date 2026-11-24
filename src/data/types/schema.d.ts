@@ -176,6 +176,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/t/{token}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open Test Link
+         * @description The reviewer link: a fresh workspace with the sample maps, removed after 7 days.
+         *
+         *     A GET only creates an empty workspace for whoever opens it, so it is safe to follow. A
+         *     browser that is already signed in keeps its session: a link on another site cannot sign
+         *     it out of the phone's maps, and opening the link again keeps the reviewer's own builds.
+         */
+        get: operations["open_test_link"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/session": {
         parameters: {
             query?: never;
@@ -315,6 +339,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/health": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Health
+         * @description Liveness for the container health check: the API answers and the database is reachable.
+         *
+         *     Not logged and not counted in the request metrics; a failure answers 500.
+         */
+        get: operations["health"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -399,6 +445,21 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * Health
+         * @description The service answers and its database is reachable.
+         * @example {
+         *       "status": "ok"
+         *     }
+         */
+        Health: {
+            /**
+             * Status
+             * @description Always `ok`; any failure answers 500 instead
+             * @constant
+             */
+            status: "ok";
         };
         /**
          * Job
@@ -1130,6 +1191,51 @@ export interface operations {
             };
         };
     };
+    open_test_link: {
+        parameters: {
+            query?: never;
+            header?: {
+                "user-agent"?: string | null;
+            };
+            path: {
+                /** @description The token of the reviewer link, from `nvc-service test-link` */
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description A browser redirect. `Location: /maps` with `Set-Cookie: nvc_session=…` for a new reviewer workspace (or without a cookie when the browser is signed in already, which keeps its session); `Location: /login?link=expired` when the link was replaced or revoked. */
+            303: {
+                headers: {
+                    /** @description `/maps` or `/login?link=expired` */
+                    Location?: string;
+                    /** @description The reviewer session, only for a new workspace */
+                    "Set-Cookie"?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Rate limit reached */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
     session_info: {
         parameters: {
             query?: never;
@@ -1529,6 +1635,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Problem"];
+                };
+            };
+        };
+    };
+    health: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Health"];
                 };
             };
         };
