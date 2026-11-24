@@ -38,7 +38,7 @@ export function PairingPanel({ onConnected }: PairingPanelProps) {
           <li>Scan this QR code and confirm on the phone.</li>
         </ol>
         <p className={styles.alt}>
-          Can&apos;t scan? Tap <strong>Enter code instead</strong> on the phone and type
+          Can&apos;t scan? Tap <strong>Enter the code instead</strong> on the phone and type
         </p>
         <p className={styles.code} aria-label={`Code ${state.code.split('').join(' ')}`}>
           {state.code}
