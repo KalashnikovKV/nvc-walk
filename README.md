@@ -22,9 +22,20 @@ React 18 · React Router 7 · TanStack Query 5 · CSS Modules · three.js + Rapi
 | Unit tests for 3+ key components, 1–2 UI tests             | 178 tests in 31 files, 100 % coverage (`npm run test:coverage`, report in `coverage/index.html`, also the `web-coverage-<sha>` artifact of every CI run). Components: `__tests__/components/`; services and logic: `__tests__/data/`; UI tests of whole screens through the router with a faked service: `__tests__/screens/` (sign-in, My maps, map report, walk check) and `__tests__/navigation/app.test.tsx` |
 
 Live site: https://nvc-maps.polandcentral.cloudapp.azure.com (the server is switched on for review
-periods; a reviewer link with sample captures comes with the submission). The quickest local run
-is the whole stack: `docker compose up --build` in `../neuralVideoCartography`, then
-http://localhost:8000.
+periods). The expert gets a reviewer link to the live server with sample captures, and the video
+of the main scenarios comes with the submission.
+
+The quickest local run is the whole stack. Clone the service repository next to this one: its
+compose file builds this client from `../nvc-walk`.
+
+```bash
+git clone https://github.com/KalashnikovKV/neuralVideoCartography.git
+git clone https://github.com/KalashnikovKV/nvc-walk.git
+cd neuralVideoCartography && cp .env.example .env && docker compose up --build
+```
+
+Then open http://localhost:8000. A fresh stack has no maps: build a sample capture or send one.
+For `npm` commands use Node 22 (as in CI and the `Dockerfile`).
 
 ## Commands
 
@@ -52,7 +63,7 @@ docker run -p 8080:8080 -e NVC_API_URL=http://host.docker.internal:8000 nvc-walk
 ```
 
 The full local stack (Postgres, API, worker, this client) is `docker compose up` in
-`../neuralVideoCartography`.
+[neuralVideoCartography](https://github.com/KalashnikovKV/neuralVideoCartography).
 
 Sign in: the login page shows a QR code and an 8-character code; scan it (or type the code) in the
 NVC Capture app on the phone and approve the browser there. Reviewers open the link from
@@ -66,7 +77,7 @@ sessions, samples for reviewers) · `/maps/:jobId` (report, package download) ·
 
 ## Structure
 
-The same layout as the React Native apps (`../nvc-capture`, Coinchecker): what a file is decides
+The same layout as the phone app ([nvc-capture](https://github.com/KalashnikovKV/nvc-capture)): what a file is decides
 where it lives.
 
 ```text

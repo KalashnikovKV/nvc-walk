@@ -2,7 +2,7 @@
 
 The browser client of NVC Maps. A person who captured a place with the phone app signs in here,
 watches the map being built, reads its report, walks the map with a character and downloads the
-package for a game engine. The capture screen itself is the phone app (`../nvc-capture`), the
+package for a game engine. The capture screen itself is the phone app ([nvc-capture](https://github.com/KalashnikovKV/nvc-capture)), the
 other half of this criterion.
 
 ## Architecture Decision Record
@@ -44,7 +44,7 @@ six layers, each importing only the layers below it. Server state lives in TanSt
 
 **Positive:**
 
-- The first bundle is 285 KB (93 KB gzipped); three.js and Rapier, 2.65 MB, load only on the walk
+- The first bundle is 285 KB (93 KB gzipped); three.js and Rapier, 2.2 MB (walk screen 596 KB, physics 175 KB, its .wasm 1.4 MB), load only on the walk
   screen, and the QR library only on the sign-in page.
 - A screen never talks to `fetch`: one `ApiClient` turns every failure into an `ApiError`, and
   one policy in `createQueryClient` handles a lost session and logs the rest.
@@ -54,7 +54,7 @@ six layers, each importing only the layers below it. Server state lives in TanSt
 **Negative:**
 
 - TanStack Query is one more concept to learn than plain `useEffect` requests.
-- The walk chunk is large: the first visit to the walk screen waits for 2.65 MB.
+- The walk chunk is large: the first visit to the walk screen waits for 2.2 MB.
 
 **Neutral:**
 
@@ -158,7 +158,7 @@ flowchart LR
 ```
 
 The full scenarios with their error branches are in the UX specification:
-`../neuralVideoCartography/docs/ux/NVC-Maps-UX-Specification.pdf`.
+[docs/ux/NVC-Maps-UX-Specification.pdf](https://github.com/KalashnikovKV/neuralVideoCartography/blob/main/docs/ux/NVC-Maps-UX-Specification.pdf).
 
 ### State management
 
@@ -198,21 +198,44 @@ the service also serves the interactive documentation at `/api/docs`.
 Request and answer of one call:
 
 ```http
-GET /api/jobs/job_8f3a HTTP/1.1
+GET /api/jobs/job_284cfee736eb HTTP/1.1
 Cookie: nvc_session=…
 
 HTTP/1.1 200 OK
 {
-  "id": "job_8f3a",
+  "id": "job_284cfee736eb",
+  "label": null,
   "status": "success",
-  "method": "tsdf",
-  "created_at": "2026-11-03T15:03:07+00:00",
-  "metrics": { "visual_triangles": 42000, "collision_triangles": 8400, "zone_m": [0.8, 0.8] }
+  "method": "metric_depth_fusion",
+  "reason": null,
+  "metrics": {
+    "visual_triangles": 10298,
+    "collision_triangles": 2557,
+    "map_bytes": 211184,
+    "collision_bytes": 47404,
+    "zone_m": [0.8, 0.8],
+    "height_m": 0.228,
+    "coverage": 0.95,
+    "frame_count": 48,
+    "warnings": []
+  },
+  "created_at": "2026-11-19T15:00:13.059558Z",
+  "finished_at": "2026-11-19T15:00:25.460459Z"
 }
 ```
 
-Every error has the same shape, `{ "detail": "words for the user" }`, which `toApiError`
-turns into an `ApiError` with the status and the words.
+Errors have three shapes, and `toApiError` turns each into an `ApiError` with the status and the
+words for the user:
+
+- Most errors: `{ "detail": "words for the user" }`. The client shows the text as it is.
+- A rejected capture zip (400): `{ "detail": { "message": "…", "missing": [...] } }`. The client
+  shows `message`; the list of missing parts is not used, because the dialog already checks the
+  zip before the upload.
+- A request the service cannot parse (422, FastAPI validation): `{ "detail": [ … ] }`, a list. The
+  client does not read it and shows a general text, "NVC Maps did not answer. Try again in a
+  moment."
+
+A 401 never reaches the screen as text: the error policy below ends the session instead.
 
 ### Key Implementation Decisions
 
@@ -233,7 +256,7 @@ One policy for every failed request (`src/data/queryClient.ts`):
 
 ```ts
 const onError = (error: unknown, key: QueryKey | undefined) => {
-  if (isUnauthorized(error)) {
+  if (hasStatus(error, 401)) {
     // The session query itself answers 401 on the sign-in page: nothing more to do there.
     if (!isSessionQuery(key)) void client.resetQueries({ queryKey: queryKeys.session })
     return
@@ -301,7 +324,7 @@ export function MapScreen() {
 | 1 Advanced architecture | Lazy loading of routes          | ✅     | Every screen is `lazy` in `router.tsx`                                                                                                  |
 | 1 Advanced architecture | Layered (clean) architecture    | ✅     | Six layers, dependency rule checked by `no-restricted-imports`                                                                          |
 | 1 Advanced architecture | Micro frontends, BFF            | ❌     | One team and five screens: nothing to split                                                                                             |
-| 3 Performance           | Code splitting and lazy loading | ✅     | First bundle 278 KB; on demand: walk screen 581 KB, physics 171 KB + its .wasm 1.4 MB (loaded in parallel with the map), QR chunk 26 KB |
+| 3 Performance           | Code splitting and lazy loading | ✅     | First bundle 285 KB; on demand: walk screen 596 KB, physics 175 KB + its .wasm 1.4 MB (loaded in parallel with the map), QR chunk 26 KB |
 | 3 Performance           | Memoization                     | ✅     | Query cache; the walk scene is rebuilt only when the map's URLs change                                                                  |
 | 3 Performance           | Bundle size analysis            | ✅     | Sizes above are from `npm run build`                                                                                                    |
 | 3 Performance           | Web Workers, Lighthouse report  | ❌     | Physics runs in WASM on the main thread; Lighthouse was not measured                                                                    |
@@ -327,5 +350,5 @@ export function MapScreen() {
 
 - `README.md` — commands, container, sign-in
 - `openapi/nvc-service.json` — the API contract
-- `../neuralVideoCartography/docs/ux/NVC-Maps-UX-Specification.pdf` — scenarios, screens, navigation
-- `../nvc-capture` — the capture screen on the phone
+- [neuralVideoCartography/docs/ux/NVC-Maps-UX-Specification.pdf](https://github.com/KalashnikovKV/neuralVideoCartography/blob/main/docs/ux/NVC-Maps-UX-Specification.pdf) — scenarios, screens, navigation
+- [nvc-capture](https://github.com/KalashnikovKV/nvc-capture) — the capture screen on the phone
