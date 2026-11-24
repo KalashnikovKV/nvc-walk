@@ -1,5 +1,7 @@
 # nvc-walk
 
+[![CI](https://github.com/KalashnikovKV/nvc-walk/actions/workflows/ci.yml/badge.svg)](https://github.com/KalashnikovKV/nvc-walk/actions/workflows/ci.yml)
+
 Browser client of NVC Maps: sign in with the phone, jobs with a status filter, build report, walk
 check on `collision.glb`, the capture photo next to the map drawn from the same camera
 (`frame.json`), package download. Architecture, routes, state, the API it uses and the checklist of
