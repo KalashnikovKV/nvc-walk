@@ -296,20 +296,20 @@ export function MapScreen() {
 
 ### Maximum
 
-| Direction               | Requirement                     | Status | Evidence/Notes                                                                 |
-| ----------------------- | ------------------------------- | ------ | ------------------------------------------------------------------------------ |
-| 1 Advanced architecture | Lazy loading of routes          | ✅     | Every screen is `lazy` in `router.tsx`                                         |
-| 1 Advanced architecture | Layered (clean) architecture    | ✅     | Six layers, dependency rule checked by `no-restricted-imports`                 |
-| 1 Advanced architecture | Micro frontends, BFF            | ❌     | One team and five screens: nothing to split                                    |
-| 3 Performance           | Code splitting and lazy loading | ✅     | First bundle 285 KB; walk chunk 2.65 MB and QR chunk 26 KB on demand           |
-| 3 Performance           | Memoization                     | ✅     | Query cache; the walk scene is rebuilt only when the map's URLs change         |
-| 3 Performance           | Bundle size analysis            | ✅     | Sizes above are from `npm run build`                                           |
-| 3 Performance           | Web Workers, Lighthouse report  | ❌     | Physics runs in WASM on the main thread; Lighthouse was not measured           |
-| 4 Advanced UI/UX        | Custom component kit            | ✅     | `src/components`, tokens in `src/res/styles/tokens.css`                        |
-| 4 Advanced UI/UX        | Data visualization              | ✅     | The 3D map with a physics walk; the map from the capture camera over the photo |
-| 4 Advanced UI/UX        | Dark and light theme            | ✅     | Follows the system setting (`prefers-color-scheme`)                            |
-| 4 Advanced UI/UX        | Accessibility: ARIA, keyboard   | ✅     | `jsx-a11y` rules, live regions, native `<dialog>`, the walk on the keyboard    |
-| 4 Advanced UI/UX        | Animations                      | ❌     | Not needed by any scenario                                                     |
+| Direction               | Requirement                     | Status | Evidence/Notes                                                                                                                          |
+| ----------------------- | ------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
+| 1 Advanced architecture | Lazy loading of routes          | ✅     | Every screen is `lazy` in `router.tsx`                                                                                                  |
+| 1 Advanced architecture | Layered (clean) architecture    | ✅     | Six layers, dependency rule checked by `no-restricted-imports`                                                                          |
+| 1 Advanced architecture | Micro frontends, BFF            | ❌     | One team and five screens: nothing to split                                                                                             |
+| 3 Performance           | Code splitting and lazy loading | ✅     | First bundle 278 KB; on demand: walk screen 581 KB, physics 171 KB + its .wasm 1.4 MB (loaded in parallel with the map), QR chunk 26 KB |
+| 3 Performance           | Memoization                     | ✅     | Query cache; the walk scene is rebuilt only when the map's URLs change                                                                  |
+| 3 Performance           | Bundle size analysis            | ✅     | Sizes above are from `npm run build`                                                                                                    |
+| 3 Performance           | Web Workers, Lighthouse report  | ❌     | Physics runs in WASM on the main thread; Lighthouse was not measured                                                                    |
+| 4 Advanced UI/UX        | Custom component kit            | ✅     | `src/components`, tokens in `src/res/styles/tokens.css`                                                                                 |
+| 4 Advanced UI/UX        | Data visualization              | ✅     | The 3D map with a physics walk; the map from the capture camera over the photo                                                          |
+| 4 Advanced UI/UX        | Dark and light theme            | ✅     | Follows the system setting (`prefers-color-scheme`)                                                                                     |
+| 4 Advanced UI/UX        | Accessibility: ARIA, keyboard   | ✅     | `jsx-a11y` rules, live regions, native `<dialog>`, the walk on the keyboard                                                             |
+| 4 Advanced UI/UX        | Animations                      | ❌     | Not needed by any scenario                                                                                                              |
 
 **Legend:** ✅ implemented · ⚠️ partial · ❌ not implemented
 

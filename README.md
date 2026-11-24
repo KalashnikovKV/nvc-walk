@@ -7,6 +7,23 @@ the Front-end criterion are in [docs/frontend.md](docs/frontend.md).
 
 React 18 · React Router 7 · TanStack Query 5 · CSS Modules · three.js + Rapier · Vitest · ESLint.
 
+## Front-end criterion: where each requirement is
+
+| Requirement                                                | Where                                                                                                                                                                                                                                                                                                                                                                                                            |
+| ---------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Client on a modern framework                               | React 18 single-page app with TypeScript and Vite; routing with React Router 7, server state with TanStack Query 5                                                                                                                                                                                                                                                                                               |
+| Architecture diagram, user flows, tech stack justification | [docs/frontend.md](docs/frontend.md): _Architecture_ (diagram), _Routes and user flow_ (diagram), _Tech stack_, decision record with alternatives                                                                                                                                                                                                                                                                |
+| Component-based structure                                  | `src/screens/` one folder per screen · `src/components/` shared UI kit (Alert, Button, Dialog, Loading, PageHeader, QueryError, StatusBadge, Breadcrumbs, JobGate, AppLayout) · `src/data/` services: the typed API client `api.ts`, hooks with the business logic (`hooks/`), the 3D walk engine (`scene/`) · `src/navigation/`, `src/res/`, `src/utils/`. Screens only render; hooks are their view models     |
+| Forms with validation                                      | _Add capture_ dialog (`src/screens/MapsScreen/AddCaptureDialog.tsx`, `BundleDropzone.tsx`, `PartsChecklist.tsx`): file type, size limit, the parts inside the zip, consent; the service's own errors shown next to the form                                                                                                                                                                                      |
+| Global error handling                                      | `src/data/queryClient.ts` (one handler for every failed request and action, 401 → sign-in), router `errorElement` → `src/screens/ErrorScreen`, `QueryError` with a retry on each screen                                                                                                                                                                                                                          |
+| Loading states                                             | `Loading` component, a loading indicator while a screen's code downloads (`AppLayout`, router `hydrateFallbackElement`), `JobGate` for a map page, upload progress bar, walk loading state                                                                                                                                                                                                                       |
+| Unit tests for 3+ key components, 1–2 UI tests             | 178 tests in 31 files, 100 % coverage (`npm run test:coverage`, report in `coverage/index.html`, also the `web-coverage-<sha>` artifact of every CI run). Components: `__tests__/components/`; services and logic: `__tests__/data/`; UI tests of whole screens through the router with a faked service: `__tests__/screens/` (sign-in, My maps, map report, walk check) and `__tests__/navigation/app.test.tsx` |
+
+Live site: https://nvc-maps.polandcentral.cloudapp.azure.com (the server is switched on for review
+periods; a reviewer link with sample captures comes with the submission). The quickest local run
+is the whole stack: `docker compose up --build` in `../neuralVideoCartography`, then
+http://localhost:8000.
+
 ## Commands
 
 ```bash

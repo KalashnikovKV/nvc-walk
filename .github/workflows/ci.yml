@@ -40,7 +40,7 @@ jobs:
         run: >
           npm run test:coverage --
           --reporter=default --reporter=json --outputFile.json=reports/vitest.json
-          --coverage.reporter=text --coverage.reporter=json-summary
+          --coverage.reporter=text --coverage.reporter=json-summary --coverage.reporter=html
       - name: Summary
         if: always()
         # Test counts and coverage on the run page, not only in the log.
@@ -60,6 +60,13 @@ jobs:
             console.log(`\nCoverage: lines ${lines.pct} %, branches ${branches.pct} %, functions ${functions.pct} %, statements ${statements.pct} % (the build fails below 100 %)`)
           }
           EOF
+      - name: Keep the coverage report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-coverage-${{ github.sha }}
+          path: coverage/
+          retention-days: 30
 
   build:
     name: Build
