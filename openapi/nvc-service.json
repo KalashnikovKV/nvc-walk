@@ -4,7 +4,7 @@
     "title": "NVC Maps API",
     "summary": "Turn a phone capture of a place into a game map package and fetch it.",
     "description": "The job service of NVC Maps. The phone app sends a capture of a place (video, camera poses,\nLiDAR depth); the service queues it, a worker builds a map package from it (`map.glb`,\n`collision.glb`, `manifest.json`, `bounds.json`, `report.json`), and the phone or a signed-in\nbrowser reads the result.\n\n**Access.** There are no accounts. The phone registers once and sends its device key as a\nBearer token. A browser signs in with a session cookie that it gets by showing a QR code that\nthe phone approves. Reviewers get a workspace with sample captures from the reviewer link.\n\n**Errors** are JSON: `{\"detail\": \"<what happened and what to do>\"}`; the text is meant for\nthe user. A rejected bundle has `{\"detail\": {\"message\": ..., \"missing\": [...]}}`.\n\n**Limits.** 429 when a rate limit or the quota of three maps in progress is reached; an\nupload is at most 400 MB.\n\nGuides, concepts and runnable examples: `docs/api/` in the repository.\n",
-    "version": "1.1.0"
+    "version": "1.2.0"
   },
   "servers": [
     {
@@ -1148,6 +1148,135 @@
             }
           }
         }
+      },
+      "delete": {
+        "tags": [
+          "Jobs"
+        ],
+        "summary": "Delete Job",
+        "description": "Delete a map from the service: the job, its capture and every file of the package.\n\nOnly the phone app that sent the capture can do it; a connected computer cannot. The map\ndisappears from the phone and from every connected computer; the capture stays on the phone\nand can be sent again. A map being built answers 409 until its build ends. Deleting it\nagain answers 404. 60 deletions an hour per phone.",
+        "operationId": "delete_job",
+        "security": [
+          {
+            "deviceKey": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "job_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "description": "The id of the job, `job_` and 12 hex digits",
+              "examples": [
+                "job_78c2867cf325"
+              ],
+              "title": "Job Id"
+            },
+            "description": "The id of the job, `job_` and 12 hex digits"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "No session and no device key",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "not_signed_in": {
+                    "value": {
+                      "detail": "You are not signed in. Open the sign-in page and scan its QR code with the NVC Maps app."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "A browser session called an operation of the phone app",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "phone_only": {
+                    "value": {
+                      "detail": "Only the NVC Maps app on your phone can do this."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such job for this caller",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "not_found": {
+                    "value": {
+                      "detail": "This map was not found."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The map is being built",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "being_built": {
+                    "value": {
+                      "detail": "This map is being built. Delete it when the build has finished."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Rate limit reached",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "rate_limit": {
+                    "value": {
+                      "detail": "Too many requests. Try again in a few minutes."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/jobs/{job_id}/files/{name}": {
@@ -2258,7 +2387,7 @@
     },
     {
       "name": "Jobs",
-      "description": "A capture sent for building and its result: status, metrics, package files."
+      "description": "A capture sent for building and its result: status, metrics, package files; the phone deletes its maps."
     },
     {
       "name": "Samples",
