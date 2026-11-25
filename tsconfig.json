@@ -19,5 +19,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "__tests__"]
+  "include": ["src", "__tests__", "e2e", "playwright.config.ts"]
 }

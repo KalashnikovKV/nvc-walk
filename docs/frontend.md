@@ -286,36 +286,37 @@ export function MapScreen() {
 | CSS Modules + custom properties | No runtime styling library; the CSP forbids inline styles                                             |
 | Own UI kit, no UI library       | Nine components and a layout cover the client; a library would add more to the bundle than they weigh |
 | Vitest + Testing Library        | The same config as Vite; tests describe what the user sees                                            |
+| Playwright                      | End-to-end in a real browser on the built site: WebGL, the physics `.wasm`, the main flows            |
 | ESLint, Prettier                | Layer rules, accessibility rules (`jsx-a11y`), hooks rules, no `console` outside the logger           |
 
 ## Requirements Checklist
 
 ### Minimum
 
-| #   | Requirement                                                | Status | Evidence/Notes                                                                                        |
-| --- | ---------------------------------------------------------- | ------ | ----------------------------------------------------------------------------------------------------- |
-| 1   | SPA on a modern framework                                  | ✅     | React 18, one `index.html`, client-side routing                                                       |
-| 2   | Architecture diagram, approach, API docs, user flow, stack | ✅     | This document                                                                                         |
-| 3   | Components, pages, services/hooks separated                | ✅     | `components/`, `screens/`, `data/` + `data/hooks/`                                                    |
-| 4   | Routing, at least 3–4 routes                               | ✅     | 5 routes, `src/navigation/router.tsx`                                                                 |
-| 5   | Local and global state, or why not needed                  | ✅     | _State management_ above                                                                              |
-| 6   | Clear project structure                                    | ✅     | _Project Structure_ above; enforced by ESLint                                                         |
-| 7   | Real API, typed, centralized requests                      | ✅     | `ApiClient`, types generated from OpenAPI                                                             |
-| 8   | Error handling and loading states                          | ✅     | `Loading`, `QueryError`, `JobGate`; upload progress bar                                               |
-| 9   | Bundler                                                    | ✅     | Vite                                                                                                  |
-| 10  | Component-based UI, reusable and layout components         | ✅     | 9 shared components + `AppLayout`                                                                     |
-| 11  | Controlled form with validation                            | ✅     | `AddCaptureDialog`: file type, size, parts of the capture, consent; errors of the service shown       |
-| 12  | List, with filtering                                       | ✅     | `JobList`, `StatusFilter` (in the address)                                                            |
-| 13  | Responsive layout, desktop and mobile                      | ✅     | Breakpoints at 520, 640, 800, 860 px; relative units                                                  |
-| 14  | ESLint + Prettier                                          | ✅     | `npm run lint`, `npm run format:check`, both in CI                                                    |
-| 15  | Basic logging                                              | ✅     | `src/utils/logger.ts`: failed requests, a screen that broke, a walk or pairing that failed            |
-| 16  | Global error handler                                       | ✅     | Router `errorElement` (`ErrorScreen`) for screens; `QueryCache`/`MutationCache` for requests          |
-| 17  | Clear error messages                                       | ✅     | The service's own words in an `Alert`, always with _Try again_ or _Reload page_                       |
-| 18  | 401 / 403 / 404 / 500 handled                              | ✅     | 401: back to sign-in; 403, 404: message and the way back; 5xx and offline: two retries, then message  |
-| 19  | Unit tests for 3+ components or services                   | ✅     | 178 tests in 31 files                                                                                 |
-| 20  | Integration tests                                          | ✅     | Whole-app tests through the router with a faked service (`__tests__/screens`, `__tests__/navigation`) |
-| 21  | No tokens in code, no unhandled API errors, no `any`       | ✅     | The session is an httpOnly cookie; `no-explicit-any` in ESLint                                        |
-| 22  | No inline styles without a reason                          | ✅     | One, in `CaptureCompare`: the frame takes the proportions of the photo, known at run time             |
+| #   | Requirement                                                | Status | Evidence/Notes                                                                                                                                                                             |
+| --- | ---------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| 1   | SPA on a modern framework                                  | ✅     | React 18, one `index.html`, client-side routing                                                                                                                                            |
+| 2   | Architecture diagram, approach, API docs, user flow, stack | ✅     | This document                                                                                                                                                                              |
+| 3   | Components, pages, services/hooks separated                | ✅     | `components/`, `screens/`, `data/` + `data/hooks/`                                                                                                                                         |
+| 4   | Routing, at least 3–4 routes                               | ✅     | 5 routes, `src/navigation/router.tsx`                                                                                                                                                      |
+| 5   | Local and global state, or why not needed                  | ✅     | _State management_ above                                                                                                                                                                   |
+| 6   | Clear project structure                                    | ✅     | _Project Structure_ above; enforced by ESLint                                                                                                                                              |
+| 7   | Real API, typed, centralized requests                      | ✅     | `ApiClient`, types generated from OpenAPI                                                                                                                                                  |
+| 8   | Error handling and loading states                          | ✅     | `Loading`, `QueryError`, `JobGate`; upload progress bar                                                                                                                                    |
+| 9   | Bundler                                                    | ✅     | Vite                                                                                                                                                                                       |
+| 10  | Component-based UI, reusable and layout components         | ✅     | 9 shared components + `AppLayout`                                                                                                                                                          |
+| 11  | Controlled form with validation                            | ✅     | `AddCaptureDialog`: file type, size, parts of the capture, consent; errors of the service shown                                                                                            |
+| 12  | List, with filtering                                       | ✅     | `JobList`, `StatusFilter` (in the address)                                                                                                                                                 |
+| 13  | Responsive layout, desktop and mobile                      | ✅     | Breakpoints at 520, 640, 800, 860 px; relative units                                                                                                                                       |
+| 14  | ESLint + Prettier                                          | ✅     | `npm run lint`, `npm run format:check`, both in CI                                                                                                                                         |
+| 15  | Basic logging                                              | ✅     | `src/utils/logger.ts`: failed requests, a screen that broke, a walk or pairing that failed                                                                                                 |
+| 16  | Global error handler                                       | ✅     | Router `errorElement` (`ErrorScreen`) for screens; `QueryCache`/`MutationCache` for requests                                                                                               |
+| 17  | Clear error messages                                       | ✅     | The service's own words in an `Alert`, always with _Try again_ or _Reload page_                                                                                                            |
+| 18  | 401 / 403 / 404 / 500 handled                              | ✅     | 401: back to sign-in; 403, 404: message and the way back; 5xx and offline: two retries, then message                                                                                       |
+| 19  | Unit tests for 3+ components or services                   | ✅     | 178 tests in 31 files                                                                                                                                                                      |
+| 20  | Integration tests                                          | ✅     | Whole-app tests through the router with a faked service (`__tests__/screens`, `__tests__/navigation`); end-to-end in a real browser: `e2e/flows.e2e.ts` (Playwright, CI job `Browser e2e`) |
+| 21  | No tokens in code, no unhandled API errors, no `any`       | ✅     | The session is an httpOnly cookie; `no-explicit-any` in ESLint                                                                                                                             |
+| 22  | No inline styles without a reason                          | ✅     | One, in `CaptureCompare`: the frame takes the proportions of the photo, known at run time                                                                                                  |
 
 ### Maximum
 
@@ -338,13 +339,12 @@ export function MapScreen() {
 
 ## Known Limitations
 
-| Limitation                            | Impact                                            | Potential Solution                                      |
-| ------------------------------------- | ------------------------------------------------- | ------------------------------------------------------- |
-| The theme follows the system only     | No switch in the page                             | A toggle that sets a `data-theme` attribute on `<html>` |
-| Errors are logged to the console only | A failure on a user's computer is not seen by us  | Send from `logger.error` to an error service            |
-| The walk needs a keyboard             | The walk cannot be driven on a touch screen       | On-screen joystick                                      |
-| Physics on the main thread            | A very slow computer drops frames while walking   | Step Rapier in a Web Worker                             |
-| No end-to-end test in a real browser  | WebGL drawing itself is not checked automatically | A Playwright run against the Docker stack               |
+| Limitation                            | Impact                                           | Potential Solution                                      |
+| ------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
+| The theme follows the system only     | No switch in the page                            | A toggle that sets a `data-theme` attribute on `<html>` |
+| Errors are logged to the console only | A failure on a user's computer is not seen by us | Send from `logger.error` to an error service            |
+| The walk needs a keyboard             | The walk cannot be driven on a touch screen      | On-screen joystick                                      |
+| Physics on the main thread            | A very slow computer drops frames while walking  | Step Rapier in a Web Worker                             |
 
 ## References
 
