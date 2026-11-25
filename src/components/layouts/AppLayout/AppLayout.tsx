@@ -29,7 +29,7 @@ export function AppLayout() {
             </span>
             <Button
               variant={ButtonVariant.Secondary}
-              disabled={signOut.isPending}
+              busy={signOut.isPending}
               onClick={() =>
                 signOut.mutate(undefined, {
                   onSuccess: () => navigate(routes.login(), { replace: true }),

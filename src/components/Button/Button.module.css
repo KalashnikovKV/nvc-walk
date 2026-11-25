@@ -27,3 +27,31 @@
   color: var(--text);
   font-weight: 600;
 }
+
+/* A busy button keeps its colour: it is working, not unavailable. */
+.button[aria-busy='true'] {
+  opacity: 1;
+  cursor: progress;
+}
+
+.spinner {
+  width: 1em;
+  height: 1em;
+  margin-right: 8px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spinner {
+    animation-duration: 2.4s;
+  }
+}

@@ -12,7 +12,7 @@ import { CompareMode, type CaptureCompareProps } from './WalkScreen.types'
  * between them shows at once whether the map matches the real place.
  */
 export function CaptureCompare({ jobId }: CaptureCompareProps) {
-  const { data: camera, isPending, isError, refetch } = useCaptureCamera(jobId)
+  const { data: camera, isPending, isError, isFetching, refetch } = useCaptureCamera(jobId)
   const [mode, setMode] = useState<CompareMode>(CompareMode.Photo)
   // The map is drawn once, on first sight, and then only hidden: a new WebGL view per switch is slow.
   const [mapShown, setMapShown] = useState(false)
@@ -81,7 +81,7 @@ export function CaptureCompare({ jobId }: CaptureCompareProps) {
               : 'This build has no camera position, so only the photo is shown.'}
       </p>
       {isError && (
-        <Button variant={ButtonVariant.Secondary} onClick={() => void refetch()}>
+        <Button variant={ButtonVariant.Secondary} busy={isFetching} onClick={() => void refetch()}>
           Try again
         </Button>
       )}

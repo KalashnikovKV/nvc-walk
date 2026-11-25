@@ -126,6 +126,22 @@ describe('SampleCaptures', () => {
     expect(api.samples.build).toHaveBeenCalledWith(1)
   })
 
+  it('spins only the sample being built and holds the others', async () => {
+    reviewer()
+    const other: SampleCapture = { ...sofa, id: 3, label: 'Toy elephant' }
+    vi.spyOn(api.samples, 'list').mockResolvedValue([sofa, other])
+    vi.spyOn(api.samples, 'build').mockReturnValue(new Promise(() => {}))
+
+    renderApp('/maps')
+    fireEvent.click(await screen.findByRole('button', { name: 'Build map from Pillow on a sofa' }))
+
+    const building = screen.getByRole('button', { name: 'Build map from Pillow on a sofa' })
+    const waiting = screen.getByRole('button', { name: 'Build map from Toy elephant' })
+    await waitFor(() => expect(building).toHaveAttribute('aria-busy', 'true'))
+    expect(waiting).toBeDisabled()
+    expect(waiting).not.toHaveAttribute('aria-busy')
+  })
+
   it('shows a failed list or a failed build with a way to go on', async () => {
     reviewer()
     vi.spyOn(logger, 'error').mockImplementation(() => {})

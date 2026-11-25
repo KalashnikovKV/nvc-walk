@@ -7,7 +7,7 @@ import { Loading } from '../Loading/Loading'
 import { QueryError } from '../QueryError/QueryError'
 
 /** A loaded job as a screen draws it, with the time it was read and the way to read it again. */
-export type LoadedJob = { job: Job; updatedAt: number; refresh: () => void }
+export type LoadedJob = { job: Job; updatedAt: number; refresh: () => Promise<unknown> }
 
 export type JobGateProps = {
   jobId: string
@@ -27,13 +27,13 @@ export function JobGate({ jobId, children }: JobGateProps) {
     return (
       <>
         <Breadcrumbs items={[{ label: 'My maps', to: routes.maps() }]} />
-        <QueryError error={job.error} onRetry={() => void job.refetch()} />
+        <QueryError error={job.error} onRetry={() => job.refetch()} />
       </>
     )
   }
   return children({
     job: job.data,
     updatedAt: job.dataUpdatedAt,
-    refresh: () => void job.refetch(),
+    refresh: () => job.refetch(),
   })
 }

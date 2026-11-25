@@ -86,7 +86,7 @@ export function AddCaptureDialog() {
             <Button variant={ButtonVariant.Secondary} disabled={upload.isPending} onClick={close}>
               Cancel
             </Button>
-            <Button type="submit" disabled={!ready || !consent || upload.isPending}>
+            <Button type="submit" busy={upload.isPending} disabled={!ready || !consent}>
               {upload.isPending ? 'Sending…' : 'Build map'}
             </Button>
           </div>

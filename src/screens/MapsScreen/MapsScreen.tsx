@@ -30,7 +30,7 @@ export function MapsScreen() {
         <StatusFilter value={status} onChange={setStatus} />
       ) : null}
       {jobs.isPending && <Loading label="Loading your maps…" />}
-      {jobs.error && <QueryError error={jobs.error} onRetry={() => void jobs.refetch()} />}
+      {jobs.error && <QueryError error={jobs.error} onRetry={() => jobs.refetch()} />}
       {jobs.data?.length === 0 && (
         <p className={styles.empty}>
           {status

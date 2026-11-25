@@ -33,7 +33,7 @@ export function SampleCaptures() {
         service builds it here, the same way it builds a capture sent from a phone.
       </p>
       {samples.isPending && <Loading label="Loading sample captures…" />}
-      {samples.error && <QueryError error={samples.error} onRetry={() => void samples.refetch()} />}
+      {samples.error && <QueryError error={samples.error} onRetry={() => samples.refetch()} />}
       {build.error && <QueryError error={build.error} onRetry={() => build.reset()} />}
       {samples.data?.length === 0 && <p>No sample captures yet.</p>}
       <ul className={styles.cards}>
@@ -53,6 +53,7 @@ export function SampleCaptures() {
             ) : (
               <Button
                 aria-label={`Build map from ${sample.label}`}
+                busy={build.isPending && build.variables === sample.id}
                 disabled={build.isPending}
                 onClick={() =>
                   build.mutate(sample.id, { onSuccess: (job) => navigate(routes.map(job.id)) })

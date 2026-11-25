@@ -65,6 +65,27 @@ describe('Button', () => {
     const secondary = screen.getByRole('button', { name: 'Secondary' })
     expect(secondary).toHaveAttribute('type', 'submit')
     expect(secondary).toHaveClass('secondary', 'wide')
+    expect(primary).not.toHaveAttribute('aria-busy')
+  })
+
+  it('shows a spinner and takes no second press while busy', () => {
+    const onClick = vi.fn()
+    const { rerender } = render(
+      <Button busy onClick={onClick}>
+        Sign out
+      </Button>,
+    )
+
+    const button = screen.getByRole('button', { name: 'Sign out' })
+    expect(button).toHaveAttribute('aria-busy', 'true')
+    expect(button).toBeDisabled()
+    expect(button.querySelector('[aria-hidden="true"]')).toHaveClass('spinner')
+    fireEvent.click(button)
+    expect(onClick).not.toHaveBeenCalled()
+
+    rerender(<Button onClick={onClick}>Sign out</Button>)
+    expect(button).toBeEnabled()
+    expect(button.querySelector('[aria-hidden="true"]')).toBeNull()
   })
 })
 
@@ -155,6 +176,25 @@ describe('QueryError', () => {
     expect(onRetry).toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Reload page' }))
     expect(reloadPage).toHaveBeenCalled()
+  })
+
+  it('stays busy while the repeated request runs, and only then', async () => {
+    let settle = () => {}
+    const pending = new Promise<void>((resolve) => (settle = resolve))
+    const { rerender } = render(
+      <QueryError error={new ApiError(503, 'Try later.')} onRetry={() => pending} />,
+    )
+    const retry = screen.getByRole('button', { name: 'Try again' })
+
+    fireEvent.click(retry)
+    expect(retry).toHaveAttribute('aria-busy', 'true')
+    await act(async () => settle())
+    expect(retry).not.toHaveAttribute('aria-busy')
+
+    // A retry that answers at once, like clearing a failed build, shows no spinner.
+    rerender(<QueryError error={new ApiError(503, 'Try later.')} onRetry={() => undefined} />)
+    fireEvent.click(retry)
+    expect(retry).not.toHaveAttribute('aria-busy')
   })
 
   it('keeps technical errors to itself and offers no retry without one', () => {

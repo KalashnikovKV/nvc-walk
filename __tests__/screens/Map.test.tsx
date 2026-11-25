@@ -79,10 +79,18 @@ describe('MapScreen', () => {
     expect(screen.queryByRole('list', { name: 'Build warnings' })).not.toBeInTheDocument()
 
     const calls = get.mock.calls.length
+    let answer = () => {}
+    get.mockImplementationOnce(
+      () => new Promise((resolve) => (answer = () => resolve(job({ status: 'running' })))),
+    )
+    const refresh = screen.getByRole('button', { name: 'Refresh' })
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Refresh' }))
+      fireEvent.click(refresh)
     })
     expect(get.mock.calls.length).toBeGreaterThan(calls)
+    expect(refresh).toHaveAttribute('aria-busy', 'true')
+    await act(async () => answer())
+    expect(refresh).not.toHaveAttribute('aria-busy')
   })
 
   it('goes to sign-in when the phone has disconnected this computer', async () => {

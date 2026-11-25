@@ -4,7 +4,7 @@
     "title": "NVC Maps API",
     "summary": "Turn a phone capture of a place into a game map package and fetch it.",
     "description": "The job service of NVC Maps. The phone app sends a capture of a place (video, camera poses,\nLiDAR depth); the service queues it, a worker builds a map package from it (`map.glb`,\n`collision.glb`, `manifest.json`, `bounds.json`, `report.json`), and the phone or a signed-in\nbrowser reads the result.\n\n**Access.** There are no accounts. The phone registers once and sends its device key as a\nBearer token. A browser signs in with a session cookie that it gets by showing a QR code that\nthe phone approves. Reviewers get a workspace with sample captures from the reviewer link.\n\n**Errors** are JSON: `{\"detail\": \"<what happened and what to do>\"}`; the text is meant for\nthe user. A rejected bundle has `{\"detail\": {\"message\": ..., \"missing\": [...]}}`.\n\n**Limits.** 429 when a rate limit or the quota of three maps in progress is reached; an\nupload is at most 400 MB.\n\nGuides, concepts and runnable examples: `docs/api/` in the repository.\n",
-    "version": "1.2.0"
+    "version": "1.2.1"
   },
   "servers": [
     {
@@ -107,16 +107,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -225,6 +215,51 @@
               }
             }
           },
+          "422": {
+            "description": "The request does not match the schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "not_a_string": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "string_type",
+                          "loc": [
+                            "body",
+                            "qr"
+                          ],
+                          "msg": "Input should be a valid string",
+                          "input": 5
+                        }
+                      ]
+                    }
+                  },
+                  "not_json": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "json_invalid",
+                          "loc": [
+                            "body",
+                            0
+                          ],
+                          "msg": "JSON decode error",
+                          "input": {},
+                          "ctx": {
+                            "error": "Expecting value"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "No session and no device key",
             "content": {
@@ -272,16 +307,6 @@
                       "detail": "Too many requests. Try again in a few minutes."
                     }
                   }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -360,6 +385,51 @@
               }
             }
           },
+          "422": {
+            "description": "The request does not match the schema",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "not_a_string": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "string_type",
+                          "loc": [
+                            "body",
+                            "qr"
+                          ],
+                          "msg": "Input should be a valid string",
+                          "input": 5
+                        }
+                      ]
+                    }
+                  },
+                  "not_json": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "json_invalid",
+                          "loc": [
+                            "body",
+                            0
+                          ],
+                          "msg": "JSON decode error",
+                          "input": {},
+                          "ctx": {
+                            "error": "Expecting value"
+                          }
+                        }
+                      ]
+                    }
+                  }
+                }
+              }
+            }
+          },
           "401": {
             "description": "No session and no device key",
             "content": {
@@ -407,16 +477,6 @@
                       "detail": "Too many requests. Try again in a few minutes."
                     }
                   }
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -574,11 +634,28 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "The request does not match the schema",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "not_a_number": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "int_parsing",
+                          "loc": [
+                            "path",
+                            "computer_id"
+                          ],
+                          "msg": "Input should be a valid integer, unable to parse string as an integer",
+                          "input": "abc"
+                        }
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -643,11 +720,28 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "The request does not match the schema",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "no_token": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "missing",
+                          "loc": [
+                            "body",
+                            "token"
+                          ],
+                          "msg": "Field required",
+                          "input": {}
+                        }
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -724,16 +818,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -963,11 +1047,31 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "The request does not match the schema",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "not_a_file": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "value_error",
+                          "loc": [
+                            "body",
+                            "bundle"
+                          ],
+                          "msg": "Value error, Expected UploadFile, received: <class 'str'>",
+                          "input": "a text field",
+                          "ctx": {
+                            "error": {}
+                          }
+                        }
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -1048,11 +1152,31 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "The request does not match the schema",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "unknown_status": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "literal_error",
+                          "loc": [
+                            "query",
+                            "status"
+                          ],
+                          "msg": "Input should be 'queued', 'running', 'success' or 'fail'",
+                          "input": "done",
+                          "ctx": {
+                            "expected": "'queued', 'running', 'success' or 'fail'"
+                          }
+                        }
+                      ]
+                    }
+                  }
                 }
               }
             }
@@ -1133,16 +1257,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1262,16 +1376,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1406,16 +1510,6 @@
                 },
                 "schema": {
                   "$ref": "#/components/schemas/Problem"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -1613,11 +1707,28 @@
             }
           },
           "422": {
-            "description": "Validation Error",
+            "description": "The request does not match the schema",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                },
+                "examples": {
+                  "not_a_number": {
+                    "value": {
+                      "detail": [
+                        {
+                          "type": "int_parsing",
+                          "loc": [
+                            "path",
+                            "sample_id"
+                          ],
+                          "msg": "Input should be a valid integer, unable to parse string as an integer",
+                          "input": "abc"
+                        }
+                      ]
+                    }
+                  }
                 }
               }
             }

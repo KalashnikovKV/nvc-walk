@@ -36,7 +36,8 @@ export function TeamLinkScreen() {
         {redeem.error && !spent && <QueryError error={redeem.error} />}
         <div>
           <Button
-            disabled={redeem.isPending || spent}
+            busy={redeem.isPending}
+            disabled={spent}
             onClick={() =>
               redeem.mutate(token, {
                 onSuccess: () => navigate(routes.maps(), { replace: true }),
