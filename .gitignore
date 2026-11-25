@@ -6,3 +6,6 @@ coverage
 reports/
 e2e-report/
 test-results/
+
+# TypeScript build state (tsc -b)
+*.tsbuildinfo
