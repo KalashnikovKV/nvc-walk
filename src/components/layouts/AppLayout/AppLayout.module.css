@@ -62,3 +62,8 @@
     padding-inline: 22px;
   }
 }
+
+.footerLink {
+  color: inherit;
+  text-decoration: underline;
+}

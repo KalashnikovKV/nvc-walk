@@ -127,9 +127,11 @@ export const api = {
     list: (status: JobStatus | null, signal?: AbortSignal) =>
       client.get<Job[]>(status ? `/api/jobs?status=${status}` : '/api/jobs', signal),
     get: (jobId: string, signal?: AbortSignal) => client.get<Job>(jobPath(jobId), signal),
-    upload: (file: File, onProgress: (share: number) => void) => {
+    /** `terms` is the version of the capture terms the user accepted (TERMS_VERSION). */
+    upload: (file: File, terms: string, onProgress: (share: number) => void) => {
       const form = new FormData()
       form.append('bundle', file)
+      form.append('terms', terms)
       return sendForm<Job>('/api/jobs', form, onProgress)
     },
     /** Address of a file of the built map, for <img>, downloads and the 3D loaders. */

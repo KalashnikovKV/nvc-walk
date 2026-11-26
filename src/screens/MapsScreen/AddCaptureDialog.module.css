@@ -36,3 +36,9 @@
   justify-content: flex-end;
   gap: 10px;
 }
+
+.terms {
+  margin: -6px 0 0 32px;
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

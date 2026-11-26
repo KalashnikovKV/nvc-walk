@@ -1,0 +1,27 @@
+.notice {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 68ch;
+}
+
+.notice h2 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.notice p,
+.notice ul {
+  margin: 0;
+  color: var(--text);
+  line-height: 1.55;
+}
+
+.notice ul {
+  padding-left: 20px;
+}
+
+.version {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}

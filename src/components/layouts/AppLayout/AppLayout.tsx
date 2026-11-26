@@ -48,7 +48,10 @@ export function AppLayout() {
       <footer className={styles.footer}>
         {reviewer
           ? 'This reviewer workspace and the maps built in it are deleted after 7 days.'
-          : 'Captures and map packages are kept for 90 days after you last open them, then deleted. Sound is not used or stored.'}
+          : 'Captures and map packages are kept for 90 days after you last open them, then deleted. Sound is not used or stored.'}{' '}
+        <Link to={routes.privacy()} className={styles.footerLink}>
+          Privacy
+        </Link>
       </footer>
     </div>
   )

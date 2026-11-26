@@ -180,7 +180,7 @@ describe('api', () => {
     const file = new File(['zip'], 'capture.zip')
     const start = (onProgress = vi.fn()) => {
       vi.stubGlobal('XMLHttpRequest', FakeUpload)
-      const sent = api.jobs.upload(file, onProgress)
+      const sent = api.jobs.upload(file, '2026-11-26', onProgress)
       return { sent, request: FakeUpload.last, onProgress }
     }
 
@@ -190,6 +190,7 @@ describe('api', () => {
       expect(request.open).toHaveBeenCalledWith('POST', '/api/jobs')
       const form = request.send.mock.calls[0]?.[0] as FormData
       expect((form.get('bundle') as File).name).toBe('capture.zip')
+      expect(form.get('terms')).toBe('2026-11-26')
 
       request.progress({ lengthComputable: false, loaded: 1, total: 0 })
       expect(onProgress).not.toHaveBeenCalled()

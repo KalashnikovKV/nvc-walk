@@ -9,6 +9,13 @@ export const PAIRING_POLL_MS = 2000
 /** The largest capture the service accepts (its NVC_MAX_UPLOAD_BYTES). */
 export const MAX_CAPTURE_BYTES = 400 * 1024 * 1024
 
+/**
+ * The capture terms the user accepts before sending a capture (own place or the owner's
+ * permission, no people, documents or screens in the frame), by the date of their text. The
+ * service keeps it with the capture; the phone app uses the same date for the same text.
+ */
+export const TERMS_VERSION = '2026-11-26'
+
 /** Side of the sign-in QR code, in CSS pixels. */
 export const PAIRING_QR_SIZE_PX = 240
 

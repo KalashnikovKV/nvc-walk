@@ -184,7 +184,7 @@ describe('AddCaptureDialog', () => {
 
   it('checks the file before sending and sends it only with the consent', async () => {
     let finish: (value: ReturnType<typeof job>) => void = () => {}
-    const upload = vi.spyOn(api.jobs, 'upload').mockImplementation((_file, onProgress) => {
+    const upload = vi.spyOn(api.jobs, 'upload').mockImplementation((_file, _terms, onProgress) => {
       onProgress(0.4)
       return new Promise((resolve) => {
         finish = resolve
@@ -224,7 +224,7 @@ describe('AddCaptureDialog', () => {
 
     finish(job({ id: 'job_9', status: 'queued' }))
     await waitFor(() => expect(screen.queryByRole('checkbox')).not.toBeInTheDocument())
-    expect(upload).toHaveBeenCalledWith(file, expect.any(Function))
+    expect(upload).toHaveBeenCalledWith(file, '2026-11-26', expect.any(Function))
   })
 
   it('names what is wrong with a file: missing parts, not a zip, too large', async () => {

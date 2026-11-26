@@ -8,6 +8,7 @@ export {
   PAIRING_POLL_MS,
   PAIRING_QR_SIZE_PX,
   STAND_SECONDS,
+  TERMS_VERSION,
 } from './constants'
 export { visuallyHidden } from './styles/visuallyHidden'
 export { RoutePath, routes } from './routes'

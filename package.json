@@ -1,6 +1,7 @@
 {
   "name": "nvc-walk",
   "private": true,
+  "license": "UNLICENSED",
   "type": "module",
   "scripts": {
     "dev": "vite",

@@ -24,6 +24,10 @@ export const appRoutes: RouteObject[] = [
             lazy: screen(() => import('@/screens/SignInScreen').then((m) => m.SignInScreen)),
           },
           {
+            path: RoutePath.Privacy,
+            lazy: screen(() => import('@/screens/PrivacyScreen').then((m) => m.PrivacyScreen)),
+          },
+          {
             path: RoutePath.TeamLink,
             lazy: screen(() => import('@/screens/TeamLinkScreen').then((m) => m.TeamLinkScreen)),
           },

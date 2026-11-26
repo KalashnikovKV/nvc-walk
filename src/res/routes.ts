@@ -7,6 +7,7 @@ export const RoutePath = {
   Maps: '/maps',
   Map: '/maps/:jobId',
   MapWalk: '/maps/:jobId/walk',
+  Privacy: '/privacy',
 } as const
 
 export type RoutePath = (typeof RoutePath)[keyof typeof RoutePath]
@@ -20,4 +21,5 @@ export const routes = {
   maps: () => RoutePath.Maps,
   map: (jobId: string) => generatePath(RoutePath.Map, { jobId }),
   mapWalk: (jobId: string) => generatePath(RoutePath.MapWalk, { jobId }),
+  privacy: () => RoutePath.Privacy,
 } as const

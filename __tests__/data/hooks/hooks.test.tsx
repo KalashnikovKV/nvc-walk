@@ -14,7 +14,7 @@ import {
   useSignOut,
   useUploadCapture,
 } from '@/data/hooks'
-import { JOB_POLL_MS, PAIRING_POLL_MS } from '@/res'
+import { JOB_POLL_MS, PAIRING_POLL_MS, TERMS_VERSION } from '@/res'
 import { logger } from '@/utils'
 import { job, testQueryClient, session } from '../../helpers'
 
@@ -132,7 +132,7 @@ describe('useRedeemTeamLink', () => {
 describe('useUploadCapture', () => {
   it('sends the file with progress, and the new map is known at once', async () => {
     const file = new File(['zip'], 'capture.zip')
-    vi.spyOn(api.jobs, 'upload').mockImplementation(async (_file, onProgress) => {
+    vi.spyOn(api.jobs, 'upload').mockImplementation(async (_file, _terms, onProgress) => {
       onProgress(0.5)
       return job({ id: 'job_9', status: 'queued' })
     })
@@ -142,7 +142,7 @@ describe('useUploadCapture', () => {
     const { result } = renderHook(() => useUploadCapture(), { wrapper })
     await act(() => result.current.mutateAsync(file))
 
-    expect(api.jobs.upload).toHaveBeenCalledWith(file, expect.any(Function))
+    expect(api.jobs.upload).toHaveBeenCalledWith(file, TERMS_VERSION, expect.any(Function))
     expect(result.current.progress).toBe(0.5)
     expect(client.getQueryData(queryKeys.job('job_9'))).toMatchObject({ id: 'job_9' })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.jobs })

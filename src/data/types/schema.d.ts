@@ -381,6 +381,12 @@ export interface components {
              * @description The capture as one zip: `video.mp4`, `poses.json`, `metadata.json` and `depth/index.json` with its depth frames, at the root or in one folder; up to 400 MB.
              */
             bundle: string;
+            /**
+             * Terms
+             * @description The version (date) of the capture terms the user accepted: own place or the owner's permission, no people, documents or screens in the frame. Kept with the capture as the record of that consent.
+             * @example 2026-11-26
+             */
+            terms?: string | null;
         };
         /** BundleProblem */
         BundleProblem: {

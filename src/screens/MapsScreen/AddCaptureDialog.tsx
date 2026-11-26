@@ -70,9 +70,16 @@ export function AddCaptureDialog() {
               checked={consent}
               onChange={(event) => setConsent(event.target.checked)}
             />
-            I recorded my own place, or have the owner&apos;s permission, and there are no close-up
-            faces.
+            I recorded my own place, or have the owner&apos;s permission, and there are no people,
+            documents or screens in the frame.
           </label>
+          <p className={styles.terms}>
+            You answer for what is in the frame; the service keeps the date of these terms with the
+            capture.{' '}
+            <a href={routes.privacy()} target="_blank" rel="noreferrer">
+              Privacy
+            </a>
+          </p>
           {upload.isPending && (
             <progress
               className={styles.progress}
