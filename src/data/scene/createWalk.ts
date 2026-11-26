@@ -5,6 +5,7 @@ import { WalkTracker } from '../walkCheck'
 import { Character } from './character'
 import { createKeyboard, createOrbit } from './input'
 import { createStage, watchCanvasSize } from './stage'
+import { showMapSurface } from './mapSurface'
 import { toTriMesh } from './triMesh'
 
 const CAMERA_DISTANCE_M = 0.55
@@ -51,6 +52,7 @@ export async function createWalk(
   signal.throwIfAborted()
 
   const { renderer, scene, dispose: disposeStage } = createStage(canvas)
+  showMapSurface(visual)
   scene.add(visual.scene)
   const camera = new THREE.PerspectiveCamera(42, 1, 0.01, 20)
   const stopWatchingSize = watchCanvasSize(canvas, (width, height) => {

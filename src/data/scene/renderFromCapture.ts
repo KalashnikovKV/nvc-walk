@@ -1,6 +1,7 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { CaptureCamera } from '../types'
 import { toPerspectiveCamera } from './captureCamera'
+import { showMapSurface } from './mapSurface'
 import { createStage, watchCanvasSize } from './stage'
 
 type CaptureView = { dispose(): void }
@@ -19,6 +20,7 @@ export async function renderFromCapture(
   signal.throwIfAborted()
 
   const { renderer, scene, dispose } = createStage(canvas)
+  showMapSurface(map)
   scene.add(map.scene)
   const view = toPerspectiveCamera(camera)
   const stopWatchingSize = watchCanvasSize(canvas, (width, height) => {
