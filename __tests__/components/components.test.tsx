@@ -108,6 +108,34 @@ describe('Loading, PageHeader, StatusBadge', () => {
     ).toHaveLength(1)
     expect(screen.getByText('Building')).toHaveClass('running')
   })
+
+  it('shows placeholder rows while a list loads, and tells screen readers what loads', () => {
+    const { container } = render(<Loading label="Loading your maps…" rows={3} />)
+
+    expect(screen.getByRole('status')).toHaveTextContent('Loading your maps…')
+    expect(screen.getByRole('status')).toHaveClass('hidden')
+    expect(container.querySelectorAll('[aria-hidden="true"]')).toHaveLength(3)
+  })
+
+  it('names the browser tab after the page', () => {
+    const { rerender } = render(<PageHeader title="Map of 14 Nov, 18:03" />)
+    expect(document.title).toBe('Map of 14 Nov, 18:03 · NVC Maps')
+
+    rerender(<PageHeader title="Sign in to NVC Maps" />)
+    expect(document.title).toBe('Sign in to NVC Maps')
+
+    // A title that is not plain text leaves the tab as it was.
+    rerender(
+      <PageHeader
+        title={
+          <>
+            My <em>maps</em>
+          </>
+        }
+      />,
+    )
+    expect(document.title).toBe('Sign in to NVC Maps')
+  })
 })
 
 describe('Breadcrumbs', () => {

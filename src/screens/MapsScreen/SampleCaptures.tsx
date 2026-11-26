@@ -32,7 +32,7 @@ export function SampleCaptures() {
         These captures were recorded with the NVC Maps app on an iPhone with LiDAR. Pick one: the
         service builds it here, the same way it builds a capture sent from a phone.
       </p>
-      {samples.isPending && <Loading label="Loading sample captures…" />}
+      {samples.isPending && <Loading label="Loading sample captures…" rows={2} />}
       {samples.error && <QueryError error={samples.error} onRetry={() => samples.refetch()} />}
       {build.error && <QueryError error={build.error} onRetry={() => build.reset()} />}
       {samples.data?.length === 0 && <p>No sample captures yet.</p>}
