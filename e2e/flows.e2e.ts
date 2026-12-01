@@ -47,12 +47,19 @@ test.describe('on a phone', () => {
     const ring = await stick.boundingBox()
     if (!ring) throw new Error('the stick has no box')
     const centre = { x: ring.x + ring.width / 2, y: ring.y + ring.height / 2 }
-    await page.mouse.move(centre.x, centre.y)
-    await page.mouse.down()
-    await page.mouse.move(centre.x, centre.y - ring.height, { steps: 5 })
+    // A real touch, as a phone sends it: the browser turns it into pointer events of a finger.
+    const cdp = await page.context().newCDPSession(page)
+    const finger = (type: 'touchStart' | 'touchMove' | 'touchEnd', y = centre.y) =>
+      cdp.send('Input.dispatchTouchEvent', {
+        type,
+        touchPoints: type === 'touchEnd' ? [] : [{ x: centre.x, y }],
+      })
+    await finger('touchStart')
+    for (const share of [0.25, 0.5, 0.75, 1])
+      await finger('touchMove', centre.y - ring.height * share)
     await expect(knob).toHaveCSS('transform', `matrix(1, 0, 0, 1, 0, -${ring.height / 2})`)
     await page.waitForTimeout(500)
-    await page.mouse.up()
+    await finger('touchEnd')
     await expect(knob).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
     await expect(page.getByText('fell through the surface')).toHaveCount(0)
   })
