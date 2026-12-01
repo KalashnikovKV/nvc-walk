@@ -44,6 +44,8 @@ test.describe('on a phone', () => {
     // The knob follows the thumb inside the ring and comes back when it is let go. That the
     // stick moves the character is checked on the real physics in walkScene.test.ts.
     const knob = stick.locator('span')
+    // The stick sits at the bottom of the map, below the fold on a phone: scroll to it first.
+    await stick.scrollIntoViewIfNeeded()
     const ring = await stick.boundingBox()
     if (!ring) throw new Error('the stick has no box')
     const centre = { x: ring.x + ring.width / 2, y: ring.y + ring.height / 2 }
