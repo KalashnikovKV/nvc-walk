@@ -330,7 +330,7 @@ export function MapScreen() {
 | 3 Performance           | Code splitting and lazy loading | ✅     | First bundle 285 KB; on demand: walk screen 596 KB, physics 175 KB + its .wasm 1.4 MB (loaded in parallel with the map), QR chunk 26 KB |
 | 3 Performance           | Memoization                     | ✅     | Query cache; the walk scene is rebuilt only when the map's URLs change                                                                  |
 | 3 Performance           | Bundle size analysis            | ✅     | Sizes above are from `npm run build`                                                                                                    |
-| 3 Performance           | Lighthouse report               | ✅     | Phone 94–99, computer 100; accessibility 100, best practices 96, SEO 100 (`docs/lighthouse/`)                                           |
+| 3 Performance           | Lighthouse report               | ✅     | Phone 96–100, computer 100 (live site); accessibility 100, best practices 96, SEO 100 (`docs/lighthouse/`)                              |
 | 3 Performance           | Web Workers                     | ❌     | Physics runs in WASM on the main thread                                                                                                 |
 | 4 Advanced UI/UX        | Custom component kit            | ✅     | `src/components`, tokens in `src/res/styles/tokens.css`                                                                                 |
 | 4 Advanced UI/UX        | Data visualization              | ✅     | The 3D map with a physics walk; the map from the capture camera over the photo                                                          |
