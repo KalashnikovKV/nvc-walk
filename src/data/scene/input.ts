@@ -56,6 +56,53 @@ export function createKeyboard(target: Window = window) {
   }
 }
 
+const STILL: MoveIntent = { forward: 0, strafe: 0 }
+
+/** Near the centre the stick does nothing, so a resting thumb does not walk the character. */
+const STICK_DEAD_ZONE = 0.15
+
+const clampUnit = (value: number) => Math.min(1, Math.max(-1, value))
+
+/**
+ * The on-screen stick of a touch screen. The knob's offset from the centre, as a share of the
+ * radius, is the move: up is forward, right is a step to the right, and a half push walks at
+ * half speed. The keyboard and the stick add up, so either one works on any device.
+ */
+export function createStick() {
+  let intent = STILL
+
+  return {
+    intent: (): MoveIntent => intent,
+    /**
+     * The knob dragged by `dx`, `dy` pixels from the centre (y grows downwards) on a stick of
+     * `radius` pixels; returns where the knob is drawn, kept inside the stick.
+     */
+    move(dx: number, dy: number, radius: number): { x: number; y: number } {
+      const length = Math.hypot(dx, dy)
+      const scale = length > radius ? radius / length : 1
+      const x = dx * scale
+      const y = dy * scale
+      // `|| 0` keeps a minus zero out of the intent when the knob sits on an axis.
+      intent =
+        length < radius * STICK_DEAD_ZONE
+          ? STILL
+          : { forward: -y / radius || 0, strafe: x / radius || 0 }
+      return { x, y }
+    },
+    release() {
+      intent = STILL
+    },
+  }
+}
+
+export type Stick = ReturnType<typeof createStick>
+
+/** The keyboard and the stick together, never faster than one of them pushed to the end. */
+export const combineIntents = (a: MoveIntent, b: MoveIntent): MoveIntent => ({
+  forward: clampUnit(a.forward + b.forward),
+  strafe: clampUnit(a.strafe + b.strafe),
+})
+
 const ORBIT_SPEED = 0.005
 const PITCH_MIN = 0.2
 const PITCH_MAX = 1.2

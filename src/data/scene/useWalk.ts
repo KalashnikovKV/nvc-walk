@@ -2,15 +2,17 @@ import { useEffect, useRef, useState, type RefObject } from 'react'
 import { logger } from '@/utils'
 import { WalkStatus, type WalkSource, type WalkState } from '../types'
 import { createWalk, type Walk } from './createWalk'
+import type { Stick } from './input'
 
 /**
  * Runs the walk on the canvas for one map. Height changes resize the character in place;
- * a new map (or unmount) tears the scene down.
+ * a new map (or unmount) tears the scene down. `stick` is the on-screen stick of a touch screen.
  */
 export function useWalk(
   canvasRef: RefObject<HTMLCanvasElement | null>,
   source: WalkSource,
   heightM: number,
+  stick: Stick,
 ): WalkState {
   const [state, setState] = useState<WalkState>({ status: WalkStatus.Loading })
   const walkRef = useRef<Walk | null>(null)
@@ -30,6 +32,7 @@ export function useWalk(
       {
         heightM: createdWith,
         signal: controller.signal,
+        stick,
         onProgress: (progress) => setState({ status: WalkStatus.Ready, progress }),
       },
     ).then(
@@ -55,7 +58,7 @@ export function useWalk(
       walkRef.current?.dispose()
       walkRef.current = null
     }
-  }, [canvasRef, mapUrl, collisionUrl])
+  }, [canvasRef, mapUrl, collisionUrl, stick])
 
   useEffect(() => {
     heightRef.current = heightM

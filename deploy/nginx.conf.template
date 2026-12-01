@@ -4,6 +4,14 @@ server {
     root /usr/share/nginx/html;
     server_tokens off;
 
+    # Text goes out compressed, here and not only behind Caddy: the first bundle is a third of its
+    # size with gzip, and the physics .wasm half. Caddy passes an answer that is already encoded.
+    gzip on;
+    gzip_comp_level 5;
+    gzip_min_length 1024;
+    gzip_vary on;
+    gzip_types text/css application/javascript application/json application/wasm image/svg+xml text/plain;
+
     # Every request but a capture upload is a small JSON object.
     client_max_body_size 64k;
 

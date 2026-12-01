@@ -16,8 +16,8 @@ other half of this criterion.
 ### Context
 
 The map is built on a server from a capture that only an iPhone with LiDAR can record, but it is
-checked and downloaded on a computer: the walk needs a keyboard and a large 3D view, and the
-package goes into a game project that lives there. So the client has to:
+checked and downloaded on a computer: the walk wants a large 3D view, and the package goes into
+a game project that lives there. A phone or a tablet can still walk a map, with an on-screen stick. So the client has to:
 
 - sign a computer in without an account, since the phone is the only identity a user has;
 - show a build that takes about a minute without the user reloading the page;
@@ -239,16 +239,18 @@ A 401 never reaches the screen as text: the error policy below ends the session 
 
 ### Key Implementation Decisions
 
-| Decision                                                 | Rationale                                                                                         |
-| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
-| `ApiClient` with an injected transport                   | Tests hand in a fake `fetch`; the global one is never patched                                     |
-| One error policy in `createQueryClient`                  | A 401 from any request ends the session in one place; every other failure is logged with its key  |
-| `JobGate` render-prop component                          | Both map screens load a job the same way: loading, error with the way back, then the screen       |
-| Table of outcomes per status (`Record<JobStatus, …>`)    | A status the service adds later does not compile until it has words for the user                  |
-| Enums as `as const` objects with a type of the same name | Values from the API are assignable without a cast; no `enum` code at run time                     |
-| The capture zip is checked before the upload             | Size and the list of files are read locally, so a wrong file is not sent for minutes first        |
-| Scene code without React (`createWalk`, `Character`)     | Runs in tests on the real collision mesh from the pipeline, with only the WebGL renderer replaced |
-| Design tokens in CSS custom properties, CSS Modules      | One palette for light and dark themes; styles cannot leak between components                      |
+| Decision                                                 | Rationale                                                                                                                          |
+| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `ApiClient` with an injected transport                   | Tests hand in a fake `fetch`; the global one is never patched                                                                      |
+| One error policy in `createQueryClient`                  | A 401 from any request ends the session in one place; every other failure is logged with its key                                   |
+| `JobGate` render-prop component                          | Both map screens load a job the same way: loading, error with the way back, then the screen                                        |
+| Table of outcomes per status (`Record<JobStatus, …>`)    | A status the service adds later does not compile until it has words for the user                                                   |
+| Enums as `as const` objects with a type of the same name | Values from the API are assignable without a cast; no `enum` code at run time                                                      |
+| The capture zip is checked before the upload             | Size and the list of files are read locally, so a wrong file is not sent for minutes first                                         |
+| Scene code without React (`createWalk`, `Character`)     | Runs in tests on the real collision mesh from the pipeline, with only the WebGL renderer replaced                                  |
+| Design tokens in CSS custom properties, CSS Modules      | One palette for light and dark themes; styles cannot leak between components                                                       |
+| A stick on touch screens (`Joystick`, `createStick`)     | With `(pointer: coarse)` the walk shows a stick and the hint changes; keys and stick add up                                        |
+| A frame step is never below zero (`createWalk`)          | The first frame of a page opened directly is stamped before the scene existed; a negative step threw the character through the map |
 
 ### Code Examples
 
@@ -313,7 +315,7 @@ export function MapScreen() {
 | 16  | Global error handler                                       | ✅     | Router `errorElement` (`ErrorScreen`) for screens; `QueryCache`/`MutationCache` for requests                                                                                               |
 | 17  | Clear error messages                                       | ✅     | The service's own words in an `Alert`, always with _Try again_ or _Reload page_                                                                                                            |
 | 18  | 401 / 403 / 404 / 500 handled                              | ✅     | 401: back to sign-in; 403, 404: message and the way back; 5xx and offline: two retries, then message                                                                                       |
-| 19  | Unit tests for 3+ components or services                   | ✅     | 178 tests in 31 files                                                                                                                                                                      |
+| 19  | Unit tests for 3+ components or services                   | ✅     | 197 tests in 34 files                                                                                                                                                                      |
 | 20  | Integration tests                                          | ✅     | Whole-app tests through the router with a faked service (`__tests__/screens`, `__tests__/navigation`); end-to-end in a real browser: `e2e/flows.e2e.ts` (Playwright, CI job `Browser e2e`) |
 | 21  | No tokens in code, no unhandled API errors, no `any`       | ✅     | The session is an httpOnly cookie; `no-explicit-any` in ESLint                                                                                                                             |
 | 22  | No inline styles without a reason                          | ✅     | One, in `CaptureCompare`: the frame takes the proportions of the photo, known at run time                                                                                                  |
@@ -328,11 +330,12 @@ export function MapScreen() {
 | 3 Performance           | Code splitting and lazy loading | ✅     | First bundle 285 KB; on demand: walk screen 596 KB, physics 175 KB + its .wasm 1.4 MB (loaded in parallel with the map), QR chunk 26 KB |
 | 3 Performance           | Memoization                     | ✅     | Query cache; the walk scene is rebuilt only when the map's URLs change                                                                  |
 | 3 Performance           | Bundle size analysis            | ✅     | Sizes above are from `npm run build`                                                                                                    |
-| 3 Performance           | Web Workers, Lighthouse report  | ❌     | Physics runs in WASM on the main thread; Lighthouse was not measured                                                                    |
+| 3 Performance           | Lighthouse report               | ✅     | Phone 94–99, computer 100; accessibility 100, best practices 96, SEO 100 (`docs/lighthouse/`)                                           |
+| 3 Performance           | Web Workers                     | ❌     | Physics runs in WASM on the main thread                                                                                                 |
 | 4 Advanced UI/UX        | Custom component kit            | ✅     | `src/components`, tokens in `src/res/styles/tokens.css`                                                                                 |
 | 4 Advanced UI/UX        | Data visualization              | ✅     | The 3D map with a physics walk; the map from the capture camera over the photo                                                          |
 | 4 Advanced UI/UX        | Dark and light theme            | ✅     | Follows the system setting (`prefers-color-scheme`)                                                                                     |
-| 4 Advanced UI/UX        | Accessibility: ARIA, keyboard   | ✅     | `jsx-a11y` rules, live regions, native `<dialog>`, the walk on the keyboard                                                             |
+| 4 Advanced UI/UX        | Accessibility: ARIA, keyboard   | ✅     | `jsx-a11y` rules, live regions, native `<dialog>`, the walk on the keyboard or with a touch stick                                       |
 | 4 Advanced UI/UX        | Animations                      | ❌     | Not needed by any scenario                                                                                                              |
 
 **Legend:** ✅ implemented · ⚠️ partial · ❌ not implemented
@@ -343,7 +346,6 @@ export function MapScreen() {
 | ------------------------------------- | ------------------------------------------------ | ------------------------------------------------------- |
 | The theme follows the system only     | No switch in the page                            | A toggle that sets a `data-theme` attribute on `<html>` |
 | Errors are logged to the console only | A failure on a user's computer is not seen by us | Send from `logger.error` to an error service            |
-| The walk needs a keyboard             | The walk cannot be driven on a touch screen      | On-screen joystick                                      |
 | Physics on the main thread            | A very slow computer drops frames while walking  | Step Rapier in a Web Worker                             |
 
 ## References

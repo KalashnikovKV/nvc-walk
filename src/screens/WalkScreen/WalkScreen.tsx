@@ -11,6 +11,7 @@ import {
 } from '@/components'
 import { JobStatus, mapTitle } from '@/data'
 import { routes, STAND_SECONDS } from '@/res'
+import { useCoarsePointer } from '@/utils'
 import { CaptureCompare } from './CaptureCompare'
 import { WalkCheck } from './WalkCheck'
 
@@ -21,6 +22,7 @@ export function WalkScreen() {
 }
 
 function Walk({ job }: LoadedJob) {
+  const touch = useCoarsePointer()
   const crumbs = [
     { label: 'My maps', to: routes.maps() },
     { label: mapTitle(job), to: routes.map(job.id) },
@@ -43,8 +45,11 @@ function Walk({ job }: LoadedJob) {
     <>
       <Breadcrumbs items={crumbs} />
       <PageHeader title="Walk check">
-        Move with W A S D or the arrow keys, drag to look around. The character has to stand on the
-        map for {STAND_SECONDS} seconds and walk across it from edge to edge.
+        {touch
+          ? 'Move with the stick in the corner of the map, drag the map to look around.'
+          : 'Move with W A S D or the arrow keys, drag to look around.'}{' '}
+        The character has to stand on the map for {STAND_SECONDS} seconds and walk across it from
+        edge to edge.
       </PageHeader>
       <WalkCheck jobId={job.id} capture={<CaptureCompare jobId={job.id} />} />
     </>

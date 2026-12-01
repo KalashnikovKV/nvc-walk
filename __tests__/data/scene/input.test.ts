@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { createKeyboard, createOrbit } from '@/data/scene/input'
+import { combineIntents, createKeyboard, createOrbit, createStick } from '@/data/scene/input'
 
 const key = (
   type: 'keydown' | 'keyup',
@@ -102,5 +102,53 @@ describe('createOrbit', () => {
     element.dispatchEvent(pointer('pointerdown', 0, 0))
     element.dispatchEvent(pointer('pointermove', 100, 0))
     expect(orbit.angles.yaw).toBeCloseTo(start.yaw - 0.5)
+  })
+})
+
+describe('createStick', () => {
+  it('walks where the knob is pushed, as fast as it is pushed', () => {
+    const stick = createStick()
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+
+    // Up is forward and right is right; half way out is half speed.
+    expect(stick.move(0, -50, 50)).toEqual({ x: 0, y: -50 })
+    expect(stick.intent()).toEqual({ forward: 1, strafe: 0 })
+    stick.move(25, 0, 50)
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0.5 })
+  })
+
+  it('keeps the knob inside the ring and the move within one step', () => {
+    const stick = createStick()
+
+    const knob = stick.move(300, 400, 50)
+    expect(knob.x).toBeCloseTo(30)
+    expect(knob.y).toBeCloseTo(40)
+    expect(stick.intent().forward).toBeCloseTo(-0.8)
+    expect(stick.intent().strafe).toBeCloseTo(0.6)
+  })
+
+  it('ignores a thumb resting near the centre, and stops when let go', () => {
+    const stick = createStick()
+
+    expect(stick.move(3, -4, 50)).toEqual({ x: 3, y: -4 })
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+
+    stick.move(0, 50, 50)
+    expect(stick.intent()).toEqual({ forward: -1, strafe: 0 })
+    stick.release()
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+  })
+})
+
+describe('combineIntents', () => {
+  it('adds the keyboard and the stick, and never goes faster than a full push', () => {
+    expect(combineIntents({ forward: 1, strafe: 0 }, { forward: 0.5, strafe: -0.5 })).toEqual({
+      forward: 1,
+      strafe: -0.5,
+    })
+    expect(combineIntents({ forward: -1, strafe: -1 }, { forward: -1, strafe: 0.25 })).toEqual({
+      forward: -1,
+      strafe: -0.75,
+    })
   })
 })

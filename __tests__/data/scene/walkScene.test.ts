@@ -11,6 +11,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { WalkProgress } from '@/data'
 import { parseCaptureCamera } from '@/data/captureCamera'
 import { createWalk } from '@/data/scene/createWalk'
+import { createStick } from '@/data/scene/input'
 import { renderFromCapture } from '@/data/scene/renderFromCapture'
 
 const renderer = vi.hoisted(() => ({
@@ -96,6 +97,7 @@ describe('createWalk', () => {
     const progress: WalkProgress[] = []
     const walk = await createWalk(canvas(), source, {
       heightM: 0.11,
+      stick: createStick(),
       onProgress: (next) => progress.push(next),
       signal: new AbortController().signal,
     })
@@ -126,6 +128,7 @@ describe('createWalk', () => {
     const progress: WalkProgress[] = []
     const walk = await createWalk(canvas(), source, {
       heightM: 0.11,
+      stick: createStick(),
       onProgress: (next) => progress.push(next),
       signal: new AbortController().signal,
     })
@@ -146,6 +149,61 @@ describe('createWalk', () => {
     walk.dispose()
   })
 
+  it('keeps the character on the map when the first frame began before the scene was ready', async () => {
+    const loop = frames()
+    const progress: WalkProgress[] = []
+    const walk = await createWalk(canvas(), source, {
+      heightM: 0.11,
+      stick: createStick(),
+      onProgress: (next) => progress.push(next),
+      signal: new AbortController().signal,
+    })
+
+    // Opening the walk page directly: the main thread compiled the physics while the first
+    // frame waited, so that frame is stamped half a second before the scene existed.
+    const start = performance.now()
+    loop.run(start - 500)
+    for (let frame = 1; frame <= 120; frame += 1) loop.run(start + frame * (1000 / 60))
+
+    expect(progress.every((item) => !item.fell)).toBe(true)
+    expect(progress.at(-1)).toMatchObject({ grounded: true, fell: false })
+    walk.dispose()
+  })
+
+  it('walks the character with the on-screen stick, and stops when it is let go', async () => {
+    const loop = frames()
+    const stick = createStick()
+    const walk = await createWalk(canvas(), source, {
+      heightM: 0.11,
+      stick,
+      onProgress: vi.fn(),
+      signal: new AbortController().signal,
+    })
+    // The camera follows the character: where it looks from tells where the character is.
+    const cameraAt = () => {
+      const camera = renderer.render.mock.calls.at(-1)?.[1] as THREE.PerspectiveCamera
+      return camera.position.clone()
+    }
+    const start = performance.now()
+    let now = start
+    const run = (seconds: number) => {
+      for (let frame = 0; frame < seconds * 60; frame += 1) loop.run((now += 1000 / 60))
+    }
+
+    run(1)
+    const landed = cameraAt()
+
+    stick.move(0, -50, 50)
+    run(0.5)
+    const walked = cameraAt()
+    expect(walked.distanceTo(landed)).toBeGreaterThan(0.05)
+
+    stick.release()
+    run(0.5)
+    expect(cameraAt().distanceTo(walked)).toBeLessThan(0.01)
+    walk.dispose()
+  })
+
   it('frees the renderer and the canvas observer when the setup fails', async () => {
     frames()
     const real = vi.mocked(GLTFLoader.prototype.loadAsync).getMockImplementation()
@@ -157,6 +215,7 @@ describe('createWalk', () => {
     await expect(
       createWalk(canvas(), source, {
         heightM: 0.11,
+        stick: createStick(),
         onProgress: vi.fn(),
         signal: new AbortController().signal,
       }),
@@ -174,6 +233,7 @@ describe('createWalk', () => {
     await expect(
       createWalk(canvas(), source, {
         heightM: 0.11,
+        stick: createStick(),
         onProgress: vi.fn(),
         signal: controller.signal,
       }),

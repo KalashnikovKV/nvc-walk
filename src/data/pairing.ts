@@ -10,10 +10,11 @@ const pairingService: PairingService = {
   // Loaded only when the sign-in page draws a code, so the library stays out of the first bundle.
   qrImage: async (text) => {
     const { default: QRCode } = await import('qrcode')
+    // Drawn three times larger than shown, so the modules stay sharp on phone and Retina screens.
     return QRCode.toDataURL(text, {
       errorCorrectionLevel: 'M',
       margin: 1,
-      width: PAIRING_QR_SIZE_PX,
+      width: PAIRING_QR_SIZE_PX * 3,
     })
   },
 }

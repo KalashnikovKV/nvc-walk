@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { WalkProgress, WalkSource } from '@/data'
-import { useWalk } from '@/data/scene'
+import { createStick, useWalk } from '@/data/scene'
 import { createWalk, type Walk } from '@/data/scene/createWalk'
 import { logger } from '@/utils'
 
@@ -33,6 +33,7 @@ function pendingWalk() {
 
 const canvasRef = { current: document.createElement('canvas') }
 const source: WalkSource = { mapUrl: '/map.glb', collisionUrl: '/collision.glb' }
+const stick = createStick()
 const standing: WalkProgress = { grounded: true, groundedFor: 1, fell: false, crossed: false }
 
 afterEach(() => {
@@ -44,12 +45,13 @@ describe('useWalk', () => {
   it('loads the walk, reports its progress and resizes the character in place', async () => {
     const pending = pendingWalk()
     const { result, rerender, unmount } = renderHook(
-      ({ height }) => useWalk(canvasRef, source, height),
+      ({ height }) => useWalk(canvasRef, source, height, stick),
       { initialProps: { height: 0.11 } },
     )
 
     expect(result.current).toEqual({ status: 'loading' })
     expect(pending.options?.heightM).toBe(0.11)
+    expect(pending.options?.stick).toBe(stick)
 
     await pending.loaded()
     expect(result.current).toEqual({ status: 'ready', progress: null })
@@ -68,7 +70,7 @@ describe('useWalk', () => {
   it('says the map did not load, and logs why', async () => {
     const log = vi.spyOn(logger, 'error').mockImplementation(() => {})
     const pending = pendingWalk()
-    const { result } = renderHook(() => useWalk(canvasRef, source, 0.11))
+    const { result } = renderHook(() => useWalk(canvasRef, source, 0.11, stick))
 
     const error = new Error('404')
     await pending.failed(error)
@@ -80,13 +82,13 @@ describe('useWalk', () => {
   it('frees a walk that finished loading after the page was left, and stays quiet', async () => {
     const log = vi.spyOn(logger, 'error').mockImplementation(() => {})
     const late = pendingWalk()
-    const first = renderHook(() => useWalk(canvasRef, source, 0.11))
+    const first = renderHook(() => useWalk(canvasRef, source, 0.11, stick))
     first.unmount()
     await late.loaded()
     expect(late.walk.dispose).toHaveBeenCalledTimes(1)
 
     const broken = pendingWalk()
-    const second = renderHook(() => useWalk(canvasRef, source, 0.11))
+    const second = renderHook(() => useWalk(canvasRef, source, 0.11, stick))
     second.unmount()
     await broken.failed(new Error('aborted'))
     expect(log).not.toHaveBeenCalled()
@@ -94,7 +96,7 @@ describe('useWalk', () => {
 
   it('applies a height chosen while the map was loading, and only then', async () => {
     const first = pendingWalk()
-    const view = renderHook(({ height }) => useWalk(canvasRef, source, height), {
+    const view = renderHook(({ height }) => useWalk(canvasRef, source, height, stick), {
       initialProps: { height: 0.11 },
     })
     view.rerender({ height: 0.2 })
@@ -103,13 +105,13 @@ describe('useWalk', () => {
     view.unmount()
 
     const second = pendingWalk()
-    renderHook(() => useWalk(canvasRef, source, 0.11))
+    renderHook(() => useWalk(canvasRef, source, 0.11, stick))
     await second.loaded()
     expect(second.walk.setHeight).not.toHaveBeenCalled()
   })
 
   it('waits for a canvas', () => {
-    renderHook(() => useWalk({ current: null }, source, 0.11))
+    renderHook(() => useWalk({ current: null }, source, 0.11, stick))
 
     expect(createWalk).not.toHaveBeenCalled()
   })

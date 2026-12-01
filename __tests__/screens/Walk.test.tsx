@@ -2,7 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type * as Scene from '@/data/scene'
 import { api, ApiError, type CaptureCamera, type WalkProgress, type WalkState } from '@/data'
-import { renderFromCapture, useWalk } from '@/data/scene'
+import { renderFromCapture, useWalk, type Stick } from '@/data/scene'
 import { parseCaptureCamera } from '@/data/captureCamera'
 import { MapFromCapture } from '@/screens/WalkScreen/MapFromCapture'
 import { WalkHud } from '@/screens/WalkScreen/WalkHud'
@@ -54,7 +54,7 @@ describe('WalkScreen', () => {
     renderApp('/maps/job_1/walk')
 
     expect(await screen.findByRole('heading', { name: 'Walk check' })).toBeInTheDocument()
-    expect(vi.mocked(useWalk).mock.calls.at(-1)?.slice(1)).toEqual([
+    expect(vi.mocked(useWalk).mock.calls.at(-1)?.slice(1, 3)).toEqual([
       {
         mapUrl: '/api/jobs/job_1/files/map.glb',
         collisionUrl: '/api/jobs/job_1/files/collision.glb',
@@ -79,6 +79,62 @@ describe('WalkScreen', () => {
     expect(
       await screen.findByText('This build has no camera position, so only the photo is shown.'),
     ).toBeInTheDocument()
+  })
+
+  it('gives a touch screen a stick in the corner instead of the keys', async () => {
+    signedIn()
+    vi.spyOn(api.jobs, 'get').mockResolvedValue(job())
+    vi.spyOn(api.jobs, 'captureFrame').mockResolvedValue(null)
+    walkIs({ status: 'ready', progress: progress() })
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(pointer: coarse)',
+      addEventListener() {},
+      removeEventListener() {},
+    }))
+    const capture = vi.fn()
+    Element.prototype.setPointerCapture = capture
+
+    renderApp('/maps/job_1/walk')
+
+    expect(
+      await screen.findByText(/Move with the stick in the corner of the map, drag the map/),
+    ).toBeInTheDocument()
+    const canvas = screen.getByLabelText(
+      'Map with the character. Move with the stick in the corner.',
+    )
+    const ring = canvas.parentElement?.querySelector(':scope > [aria-hidden="true"]') as HTMLElement
+    const knob = ring.firstElementChild as HTMLElement
+    const stick = vi.mocked(useWalk).mock.calls.at(-1)?.[3] as Stick
+    // A ring of 100 px with its centre at (150, 150).
+    vi.spyOn(ring, 'getBoundingClientRect').mockReturnValue({
+      left: 100,
+      top: 100,
+      width: 100,
+      height: 100,
+    } as DOMRect)
+    const touch = (type: string, x: number, y: number) =>
+      fireEvent(ring, new MouseEvent(type, { bubbles: true, clientX: x, clientY: y }))
+
+    touch('pointerdown', 150, 100)
+    expect(capture).toHaveBeenCalled()
+    expect(stick.intent()).toEqual({ forward: 1, strafe: 0 })
+    expect(knob.style.transform).toBe('translate(0px, -50px)')
+
+    touch('pointermove', 175, 150)
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0.5 })
+
+    touch('pointerup', 175, 150)
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+    expect(knob.style.transform).toBe('translate(0px, 0px)')
+    touch('pointermove', 150, 100)
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+
+    touch('pointerdown', 200, 150)
+    touch('pointercancel', 200, 150)
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+
+    vi.unstubAllGlobals()
+    Reflect.deleteProperty(Element.prototype, 'setPointerCapture')
   })
 
   it('opens only for a map that is ready', async () => {

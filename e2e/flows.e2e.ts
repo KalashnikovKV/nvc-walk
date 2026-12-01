@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test'
-import { fakeService, SAMPLE } from './service'
+import { fakeService, JOB_ID, SAMPLE } from './service'
 
 /**
  * The main flows in a real browser on the built site. What the jsdom tests cannot see is
@@ -21,6 +21,41 @@ test('a reviewer builds a sample map, opens the report and walks the map', async
   await wasm
   await expect(page.locator('canvas').first()).toBeVisible()
   await expect(page.getByText(/on the surface/)).toBeVisible({ timeout: 30_000 })
+  // A mouse means keys: no stick over the map.
+  await expect(page.getByText(/Move with W A S D or the arrow keys/)).toBeVisible()
+  await expect(page.locator('canvas ~ [aria-hidden="true"]')).toHaveCount(0)
+})
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('the character walks with the stick in the corner of the map', async ({ page }) => {
+    await fakeService(page, { signedIn: true })
+    await page.goto(`/maps/${JOB_ID}/walk`)
+
+    await expect(page.getByText(/Move with the stick in the corner of the map/)).toBeVisible()
+    await expect(
+      page.getByLabel('Map with the character. Move with the stick in the corner.'),
+    ).toBeVisible()
+    await expect(page.getByText(/on the surface/)).toBeVisible({ timeout: 30_000 })
+    const stick = page.locator('canvas ~ [aria-hidden="true"]')
+    await expect(stick).toBeVisible()
+
+    // The knob follows the thumb inside the ring and comes back when it is let go. That the
+    // stick moves the character is checked on the real physics in walkScene.test.ts.
+    const knob = stick.locator('span')
+    const ring = await stick.boundingBox()
+    if (!ring) throw new Error('the stick has no box')
+    const centre = { x: ring.x + ring.width / 2, y: ring.y + ring.height / 2 }
+    await page.mouse.move(centre.x, centre.y)
+    await page.mouse.down()
+    await page.mouse.move(centre.x, centre.y - ring.height, { steps: 5 })
+    await expect(knob).toHaveCSS('transform', `matrix(1, 0, 0, 1, 0, -${ring.height / 2})`)
+    await page.waitForTimeout(500)
+    await page.mouse.up()
+    await expect(knob).toHaveCSS('transform', 'matrix(1, 0, 0, 1, 0, 0)')
+    await expect(page.getByText('fell through the surface')).toHaveCount(0)
+  })
 })
 
 test('the sign-in page shows the QR code and the code to type on the phone', async ({ page }) => {

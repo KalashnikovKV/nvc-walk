@@ -51,6 +51,32 @@
   white-space: nowrap;
 }
 
+/* The stick of a touch screen, in the lower right corner above the HUD; the knob follows the
+   thumb inside the ring. */
+.stick {
+  position: absolute;
+  right: 14px;
+  bottom: 52px;
+  display: grid;
+  width: 112px;
+  height: 112px;
+  place-items: center;
+  border: 2px solid var(--on-overlay);
+  border-radius: 50%;
+  background: var(--overlay);
+  opacity: 0.85;
+  touch-action: none;
+  user-select: none;
+}
+
+.knob {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--on-overlay);
+  pointer-events: none;
+}
+
 .panel {
   display: flex;
   flex-direction: column;

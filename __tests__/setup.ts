@@ -26,3 +26,18 @@ if (typeof Blob !== 'undefined' && !Blob.prototype.arrayBuffer) {
     })
   }
 }
+
+// jsdom has no matchMedia: every query is false (a mouse, a light theme) unless a test says so.
+if (typeof window !== 'undefined' && !window.matchMedia) {
+  window.matchMedia = (query: string) =>
+    ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener() {},
+      removeEventListener() {},
+      addListener() {},
+      removeListener() {},
+      dispatchEvent: () => false,
+    }) as MediaQueryList
+}

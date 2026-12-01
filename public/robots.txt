@@ -1,0 +1,5 @@
+# NVC Maps: the sign-in and privacy pages may be indexed; maps belong to their owners.
+User-agent: *
+Allow: /login
+Allow: /privacy
+Disallow: /

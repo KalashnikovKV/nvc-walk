@@ -3,7 +3,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import type { WalkProgress, WalkSource } from '../types'
 import { WalkTracker } from '../walkCheck'
 import { Character } from './character'
-import { createKeyboard, createOrbit } from './input'
+import { combineIntents, createKeyboard, createOrbit, type Stick } from './input'
 import { createStage, watchCanvasSize } from './stage'
 import { showMapSurface } from './mapSurface'
 import { toTriMesh } from './triMesh'
@@ -30,6 +30,8 @@ type Options = {
   heightM: number
   onProgress: (progress: WalkProgress) => void
   signal: AbortSignal
+  /** The on-screen stick; it moves the character together with the keyboard. */
+  stick: Stick
 }
 
 /**
@@ -39,7 +41,7 @@ type Options = {
 export async function createWalk(
   canvas: HTMLCanvasElement,
   source: WalkSource,
-  { heightM, onProgress, signal }: Options,
+  { heightM, onProgress, signal, stick }: Options,
 ): Promise<Walk> {
   const loader = new GLTFLoader()
   // The physics engine is its own chunk with a separate .wasm file: the browser downloads and
@@ -88,11 +90,14 @@ export async function createWalk(
     let reportedAt = 0
     let reported: WalkProgress | null = null
     const tick = (now: number) => {
-      const dt = Math.min((now - last) / 1000, MAX_STEP_SEC)
+      // A frame's time is when the frame began: the first one can begin before the scene was
+      // ready (while the physics .wasm compiled), and a negative step would throw the
+      // character through the map. So a step is never below zero.
+      const dt = Math.min(Math.max((now - last) / 1000, 0), MAX_STEP_SEC)
       last = now
 
       const { yaw, pitch } = orbit.angles
-      const at = character.step(dt, keyboard.intent(), yaw)
+      const at = character.step(dt, combineIntents(keyboard.intent(), stick.intent()), yaw)
       world.step()
       const progress = tracker.update(
         { x: at.x, z: at.z, feetY: character.feetY, grounded: character.grounded },

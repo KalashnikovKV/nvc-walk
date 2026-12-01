@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { CaptureCamera, WalkState, WalkStep } from '@/data'
+import type { Stick } from '@/data/scene'
 
 export type WalkCheckProps = {
   jobId: string
@@ -8,6 +9,8 @@ export type WalkCheckProps = {
 }
 
 export type WalkHudProps = { state: WalkState }
+
+export type JoystickProps = { stick: Stick }
 
 export type WalkStepsProps = { steps: WalkStep[] }
 
