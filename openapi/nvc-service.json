@@ -4,7 +4,7 @@
     "title": "NVC Maps API",
     "summary": "Turn a phone capture of a place into a game map package and fetch it.",
     "description": "The job service of NVC Maps. The phone app sends a capture of a place (video, camera poses,\nLiDAR depth); the service queues it, a worker builds a map package from it (`map.glb`,\n`collision.glb`, `manifest.json`, `bounds.json`, `report.json`), and the phone or a signed-in\nbrowser reads the result.\n\n**Access.** There are no accounts. The phone registers once and sends its device key as a\nBearer token. A browser signs in with a session cookie that it gets by showing a QR code that\nthe phone approves. Reviewers get a workspace with sample captures from the reviewer link.\n\n**Errors** are JSON: `{\"detail\": \"<what happened and what to do>\"}`; the text is meant for\nthe user. A rejected bundle has `{\"detail\": {\"message\": ..., \"missing\": [...]}}`.\n\n**Limits.** 429 when a rate limit or the quota of three maps in progress is reached; an\nupload is at most 400 MB.\n\nGuides, concepts and runnable examples: `docs/api/` in the repository.\n",
-    "version": "1.3.0"
+    "version": "1.4.0"
   },
   "servers": [
     {
@@ -1037,6 +1037,23 @@
                   "busy": {
                     "value": {
                       "detail": "Three maps are already being built. Wait until one finishes."
+                    }
+                  }
+                },
+                "schema": {
+                  "$ref": "#/components/schemas/Problem"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "The service is receiving the most captures it takes at once",
+            "content": {
+              "application/json": {
+                "examples": {
+                  "busy": {
+                    "value": {
+                      "detail": "The service is busy receiving other captures. Try again in a minute."
                     }
                   }
                 },
@@ -2500,7 +2517,7 @@
     "securitySchemes": {
       "pairingCookie": {
         "type": "apiKey",
-        "description": "The secret of a sign-in in progress: an httpOnly cookie that `POST /api/pairings` sets on the sign-in page; only that browser can take the session.",
+        "description": "The secret of a sign-in in progress: an httpOnly cookie that `POST /api/pairings` sets on the sign-in page; only that browser can take the session. Over HTTPS it is named `__Host-nvc_pairing`.",
         "in": "cookie",
         "name": "nvc_pairing"
       },
@@ -2511,7 +2528,7 @@
       },
       "browserSession": {
         "type": "apiKey",
-        "description": "The session of a signed-in browser: an httpOnly cookie set by the QR sign-in (`POST /api/pairings/claim`), a one-time link or the reviewer link.",
+        "description": "The session of a signed-in browser: an httpOnly cookie set by the QR sign-in (`POST /api/pairings/claim`), a one-time link or the reviewer link. Over HTTPS it is named `__Host-nvc_session`.",
         "in": "cookie",
         "name": "nvc_session"
       }
