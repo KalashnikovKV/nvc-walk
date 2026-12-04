@@ -42,6 +42,19 @@ describe('createKeyboard', () => {
     expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0 })
   })
 
+  it('walks with W A S D after the height slider was used, and leaves it its arrows', () => {
+    keyboard = createKeyboard()
+    const range = document.body.appendChild(document.createElement('input'))
+    range.type = 'range'
+
+    expect(key('keydown', 'ArrowUp', range).defaultPrevented).toBe(false)
+    expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0 })
+    expect(key('keydown', 'KeyW', range).defaultPrevented).toBe(true)
+    expect(keyboard.intent()).toEqual({ forward: 1, strafe: 0 })
+    const notes = document.body.appendChild(document.createElement('textarea'))
+    expect(key('keydown', 'KeyD', notes).defaultPrevented).toBe(false)
+  })
+
   it('leaves shortcuts to the browser, and lets go of every key when a modifier goes down', () => {
     keyboard = createKeyboard()
 

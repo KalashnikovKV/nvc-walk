@@ -19,7 +19,7 @@ React 18 · React Router 7 · TanStack Query 5 · CSS Modules · three.js + Rapi
 | Forms with validation                                      | _Add capture_ dialog (`src/screens/MapsScreen/AddCaptureDialog.tsx`, `BundleDropzone.tsx`, `PartsChecklist.tsx`): file type, size limit, the parts inside the zip, consent; the service's own errors shown next to the form                                                                                                                                                                                                                                                                                                                                                                                                    |
 | Global error handling                                      | `src/data/queryClient.ts` (one handler for every failed request and action, 401 → sign-in), router `errorElement` → `src/screens/ErrorScreen`, `QueryError` with a retry on each screen                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | Loading states                                             | `Loading` component, a loading indicator while a screen's code downloads (`AppLayout`, router `hydrateFallbackElement`), `JobGate` for a map page, upload progress bar, walk loading state                                                                                                                                                                                                                                                                                                                                                                                                                                     |
-| Unit tests for 3+ key components, 1–2 UI tests             | 197 tests in 34 files and 3 browser end-to-end tests, 100 % coverage (`npm run test:coverage`, report in `coverage/index.html`, also the `web-coverage-<sha>` artifact of every CI run). Components: `__tests__/components/`; services and logic: `__tests__/data/`; UI tests of whole screens through the router with a faked service: `__tests__/screens/` (sign-in, My maps, map report, walk check) and `__tests__/navigation/app.test.tsx`; end-to-end in a real browser: `e2e/flows.e2e.ts` (a reviewer builds a sample and walks the map with WebGL and the physics `.wasm`; the sign-in QR page), CI job `Browser e2e` |
+| Unit tests for 3+ key components, 1–2 UI tests             | 204 tests in 34 files and 3 browser end-to-end tests, 100 % coverage (`npm run test:coverage`, report in `coverage/index.html`, also the `web-coverage-<sha>` artifact of every CI run). Components: `__tests__/components/`; services and logic: `__tests__/data/`; UI tests of whole screens through the router with a faked service: `__tests__/screens/` (sign-in, My maps, map report, walk check) and `__tests__/navigation/app.test.tsx`; end-to-end in a real browser: `e2e/flows.e2e.ts` (a reviewer builds a sample and walks the map with WebGL and the physics `.wasm`; the sign-in QR page), CI job `Browser e2e` |
 
 Live site: https://nvc-maps.polandcentral.cloudapp.azure.com (the server is switched on for review
 periods). The expert gets a reviewer link to the live server with sample captures, and the video
@@ -74,7 +74,8 @@ team's one-time link (`nvc-service login-link`) opens a confirmation page and si
 
 Routes (`src/res/routes.ts`): `/login` · `/maps` (My maps, _Add capture_ dialog for phone
 sessions, samples for reviewers) · `/maps/:jobId` (report, package download) ·
-`/maps/:jobId/walk` · `/auth/:token` (team link). Any other address goes to My maps.
+`/maps/:jobId/walk` · `/auth/:token` (team link) · `/privacy` (what is stored and for how long). Any
+other address goes to My maps.
 
 ## Structure
 
@@ -85,8 +86,8 @@ where it lives.
 src/
 ├── main.tsx, App.tsx      entry; React Query and the router
 ├── navigation/            router.tsx (screens loaded on first visit), RequireSession
-├── screens/               SignInScreen, TeamLinkScreen, MapsScreen, MapScreen, WalkScreen,
-│                          ErrorScreen; components used by one screen live in its folder
+├── screens/               SignInScreen, TeamLinkScreen, PrivacyScreen, MapsScreen, MapScreen,
+│                          WalkScreen, ErrorScreen; components used by one screen live in its folder
 ├── components/            shared UI: Alert, Breadcrumbs, Button, Dialog, JobGate, Loading,
 │   └── layouts/           PageHeader, QueryError, StatusBadge; AppLayout
 ├── data/                  api.ts (ApiClient + the api facade), queryKeys, queryClient, jobs,

@@ -23,7 +23,9 @@ export function JobGate({ jobId, children }: JobGateProps) {
   const job = useJob(jobId)
 
   if (job.isPending) return <Loading label="Loading the map…" />
-  if (job.error) {
+  // A failed background refresh keeps the screen that is already drawn (a walk in progress
+  // included); the error screen is only for a job that could not be read at all.
+  if (job.error && !job.data) {
     return (
       <>
         <Breadcrumbs items={[{ label: 'My maps', to: routes.maps() }]} />

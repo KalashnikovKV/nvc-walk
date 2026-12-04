@@ -63,16 +63,23 @@ export async function createWalk(
     camera.updateProjectionMatrix()
   })
 
-  // The renderer and the observer exist from here on: if the rest of the setup throws, they go.
+  // Everything made from here on is undone in reverse order: by dispose(), or at once if the
+  // rest of the setup throws, so a failed setup leaves no renderer, physics world or listener.
+  const undo: Array<() => void> = [disposeStage, stopWatchingSize]
+  const undoAll = () => {
+    for (const step of undo.reverse()) step()
+  }
   try {
     const ground = toTriMesh(collision.scene)
     const world = new RAPIER.World({ x: 0, y: -9.81, z: 0 })
+    undo.push(() => world.free())
     world.createCollider(
       RAPIER.ColliderDesc.trimesh(ground.vertices, ground.indices),
       world.createRigidBody(RAPIER.RigidBodyDesc.fixed()),
     )
     const spawn = new THREE.Vector3(0, ground.bounds.max.y + heightM + SPAWN_CLEARANCE_M, 0)
     const character = new Character(RAPIER, world, spawn, heightM)
+    undo.push(() => character.dispose())
     scene.add(character.mesh)
 
     const tracker = new WalkTracker({
@@ -83,7 +90,9 @@ export async function createWalk(
       floorY: ground.bounds.min.y,
     })
     const keyboard = createKeyboard()
+    undo.push(() => keyboard.dispose())
     const orbit = createOrbit(canvas)
+    undo.push(() => orbit.dispose())
 
     let frame = 0
     let last = performance.now()
@@ -125,17 +134,11 @@ export async function createWalk(
       setHeight: (meters) => character.setHeight(meters),
       dispose() {
         cancelAnimationFrame(frame)
-        keyboard.dispose()
-        orbit.dispose()
-        character.dispose()
-        world.free()
-        stopWatchingSize()
-        disposeStage()
+        undoAll()
       },
     }
   } catch (error) {
-    stopWatchingSize()
-    disposeStage()
+    undoAll()
     throw error
   }
 }

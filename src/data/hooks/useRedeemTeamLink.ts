@@ -1,6 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { api } from '../api'
-import { mutationKeys, queryKeys } from '../queryKeys'
+import { mutationKeys } from '../queryKeys'
 
 /** Trades a one-time team link for a session of this browser. */
 export function useRedeemTeamLink() {
@@ -8,6 +8,8 @@ export function useRedeemTeamLink() {
   return useMutation({
     mutationKey: mutationKeys.redeemTeamLink,
     mutationFn: (token: string) => api.session.redeemTeamLink(token),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: queryKeys.session }),
+    // Another identity from now on: nothing of the previous session (its maps, its samples)
+    // may stay on screen until a refetch replaces it.
+    onSuccess: () => queryClient.resetQueries(),
   })
 }

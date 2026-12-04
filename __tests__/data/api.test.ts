@@ -87,6 +87,10 @@ describe('ApiClient', () => {
 
   it('reads an optional file as null when it is missing or broken', async () => {
     await expect(new ApiClient(async () => json(404, {})).getOptional('/f')).resolves.toBeNull()
+    // Any other failure is thrown, so the screen can offer to try again.
+    await expect(
+      new ApiClient(async () => json(503, { detail: 'Busy' })).getOptional('/f'),
+    ).rejects.toEqual(new ApiError(503, 'Busy'))
     await expect(
       new ApiClient(async () => new Response('not json')).getOptional('/f'),
     ).resolves.toBeNull()

@@ -299,6 +299,18 @@ describe('AppLayout', () => {
     expect(client.getQueryData(queryKeys.session)).toBeUndefined()
   })
 
+  it('says why signing out failed and stays on the page', async () => {
+    vi.spyOn(api.session, 'end').mockRejectedValue(
+      new Error('Cannot reach NVC Maps. Check your internet connection.'),
+    )
+    await renderLayout('device')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Sign out' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Cannot reach NVC Maps.')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
+  })
+
   it('tells a reviewer about the workspace and its 7 days', async () => {
     await renderLayout('guest')
 

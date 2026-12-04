@@ -133,6 +133,12 @@ describe('WalkScreen', () => {
     touch('pointercancel', 200, 150)
     expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
 
+    // The stick goes away while a finger still holds it: the character stops.
+    touch('pointerdown', 150, 100)
+    expect(stick.intent()).toEqual({ forward: 1, strafe: 0 })
+    cleanup()
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+
     vi.unstubAllGlobals()
     Reflect.deleteProperty(Element.prototype, 'setPointerCapture')
   })

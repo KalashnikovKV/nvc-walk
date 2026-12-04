@@ -225,6 +225,28 @@ describe('createWalk', () => {
     expect(observers.every((observer) => observer.disconnected)).toBe(true)
   })
 
+  it('frees the physics world too when the setup fails after it was made', async () => {
+    frames()
+    const RAPIER = (await import('@dimforge/rapier3d')).default
+    const free = vi.spyOn(RAPIER.World.prototype, 'free')
+    vi.spyOn(RAPIER.ColliderDesc, 'trimesh').mockImplementationOnce(() => {
+      throw new Error('bad mesh')
+    })
+
+    await expect(
+      createWalk(canvas(), source, {
+        heightM: 0.11,
+        stick: createStick(),
+        onProgress: vi.fn(),
+        signal: new AbortController().signal,
+      }),
+    ).rejects.toThrow('bad mesh')
+
+    expect(free).toHaveBeenCalledTimes(1)
+    expect(renderer.dispose).toHaveBeenCalledTimes(1)
+    expect(observers.every((observer) => observer.disconnected)).toBe(true)
+  })
+
   it('builds nothing when the page was left while the files loaded', async () => {
     frames()
     const controller = new AbortController()
@@ -266,6 +288,25 @@ describe('renderFromCapture', () => {
     view.dispose()
     expect(renderer.dispose).toHaveBeenCalled()
     expect(observers[0]?.disconnected).toBe(true)
+  })
+
+  it('frees the renderer when the view cannot be set up', async () => {
+    const broken = new THREE.Group()
+    vi.mocked(GLTFLoader.prototype.loadAsync).mockResolvedValueOnce({ scene: broken } as never)
+    const add = THREE.Object3D.prototype.add
+    const spy = vi.spyOn(THREE.Object3D.prototype, 'add').mockImplementation(function (
+      this: THREE.Object3D,
+      ...objects: THREE.Object3D[]
+    ) {
+      if (objects.includes(broken)) throw new Error('broken map')
+      return add.apply(this, objects)
+    })
+
+    await expect(
+      renderFromCapture(canvas(), '/map.glb', camera, new AbortController().signal),
+    ).rejects.toThrow('broken map')
+    spy.mockRestore()
+    expect(renderer.dispose).toHaveBeenCalledTimes(1)
   })
 
   it('draws nothing when the panel was closed while the map loaded', async () => {

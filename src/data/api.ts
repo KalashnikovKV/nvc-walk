@@ -54,10 +54,12 @@ export class ApiClient {
     return this.request<T>(path, { signal })
   }
 
-  /** A file that may not exist: null for any answer but a success with valid JSON. */
+  /** A file that may not exist: null when it is missing (404) or not valid JSON. Any other
+   * failure is thrown, so a passing error can be retried instead of read as "no file". */
   async getOptional<T>(path: string, signal?: AbortSignal): Promise<T | null> {
     const response = await this.fetch(path, { signal })
-    if (!response.ok) return null
+    if (response.status === 404) return null
+    if (!response.ok) throw await toApiError(response)
     return ((await response.json().catch(() => null)) as T | null) ?? null
   }
 

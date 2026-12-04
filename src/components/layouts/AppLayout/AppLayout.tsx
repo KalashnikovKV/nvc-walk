@@ -2,6 +2,8 @@ import { Link, Outlet, useNavigate, useNavigation } from 'react-router'
 import { SessionKind } from '@/data'
 import { useSessionQuery, useSignOut } from '@/data/hooks'
 import { routes } from '@/res'
+import { Alert } from '../../Alert/Alert'
+import { AlertTone } from '../../Alert/AlertTone'
 import { Button } from '../../Button/Button'
 import { ButtonVariant } from '../../Button/buttonClassName'
 import { Loading } from '../../Loading/Loading'
@@ -42,6 +44,7 @@ export function AppLayout() {
         )}
       </header>
       <main className={styles.main}>
+        {signOut.error && <Alert tone={AlertTone.Error}>{signOut.error.message}</Alert>}
         {opening && <Loading label="Opening the page…" />}
         <Outlet />
       </main>

@@ -1,7 +1,14 @@
 import { PAIRING_POLL_MS, PAIRING_QR_SIZE_PX } from '@/res'
 import { logger } from '@/utils'
-import { api } from './api'
+import { api, ApiError } from './api'
 import { PairingClaim, PairingStep, type PairingService, type PairingState } from './types'
+
+/** A claim that fails this many times in a row for a passing reason (no network, 429, 5xx) ends
+ * the attempt; a single blip only delays the next question. */
+const MAX_CLAIM_FAILURES = 3
+
+const isPassing = (error: unknown): boolean =>
+  error instanceof ApiError && (error.status === 0 || error.status === 429 || error.status >= 500)
 
 /** The service calls and the QR drawing of a real pairing; a test passes its own. */
 const pairingService: PairingService = {
@@ -34,6 +41,7 @@ export class PairingSession {
   private readonly pollMs: number
   private timer: ReturnType<typeof setTimeout> | undefined
   private stopped = false
+  private claimFailures = 0
   private readonly resume = () => {
     if (document.hidden) return
     document.removeEventListener('visibilitychange', this.resume)
@@ -90,10 +98,16 @@ export class PairingSession {
     try {
       const { status } = await this.service.claim()
       if (this.stopped) return
+      this.claimFailures = 0
       if (status === PairingClaim.Connected) this.onChange({ kind: PairingStep.Connected })
       else if (status === PairingClaim.Expired) await this.requestCode()
       else this.scheduleClaim()
     } catch (error) {
+      if (!this.stopped && isPassing(error) && ++this.claimFailures < MAX_CLAIM_FAILURES) {
+        // The code the phone may have just scanned stays valid: ask again instead of failing.
+        this.scheduleClaim()
+        return
+      }
       this.fail(error)
     }
   }

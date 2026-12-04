@@ -37,14 +37,14 @@ six layers, each importing only the layers below it. Server state lives in TanSt
 | Server-rendered pages from the API | No build step, one deployable        | A 3D walk and live build status still need a script on every page               | The interactive part is most of the client                                             |
 | Angular                            | Modules, DI and forms out of the box | Larger first bundle; the phone app is React Native, so nothing would be shared  | One language of components for both clients; the same folder layout in both            |
 | Redux Toolkit for all state        | One store, time-travel debugging     | Every request needs hand-written loading, error, cache and polling code         | All shared state here is server data; TanStack Query does exactly that with less code  |
-| Feature-Sliced Design              | Strict slices and public APIs        | Many near-empty folders for five screens; unlike the layout of the phone app    | Layers by kind of file give the same import rules with a tree that is read at a glance |
+| Feature-Sliced Design              | Strict slices and public APIs        | Many near-empty folders for six screens; unlike the layout of the phone app     | Layers by kind of file give the same import rules with a tree that is read at a glance |
 | react-three-fiber for the walk     | Declarative scene in JSX             | A render loop tied to React; the walk steps physics 60 times a second by itself | The scene is plain classes and functions, testable without React and without a GPU     |
 
 ### Consequences
 
 **Positive:**
 
-- The first bundle is 285 KB (93 KB gzipped); three.js and Rapier, 2.2 MB (walk screen 596 KB, physics 175 KB, its .wasm 1.4 MB), load only on the walk
+- The first bundle is 286 KB (93 KB gzipped); three.js and Rapier, 2.2 MB (walk screen 598 KB, physics 175 KB, its .wasm 1.4 MB), load only on the walk
   screen, and the QR library only on the sign-in page.
 - A screen never talks to `fetch`: one `ApiClient` turns every failure into an `ApiError`, and
   one policy in `createQueryClient` handles a lost session and logs the rest.
@@ -71,6 +71,7 @@ src/
 ├── screens/             one folder per screen, with the components only that screen uses
 │   ├── SignInScreen/    QR code and code that connect this computer to the phone
 │   ├── TeamLinkScreen/  one-time link from the NVC Maps team
+│   ├── PrivacyScreen/   what is stored and for how long, open without a session
 │   ├── MapsScreen/      list, status filter, upload dialog, sample captures for reviewers
 │   ├── MapScreen/       build status, report, download
 │   ├── WalkScreen/      walk check, capture photo against the map
@@ -128,13 +129,14 @@ flowchart TB
 
 ### Routes and user flow
 
-Five routes, declared once in `src/res/routes.ts`; links are built from the same
+Six routes, declared once in `src/res/routes.ts`; links are built from the same
 patterns with React Router's `generatePath`, so a link cannot point to a route that does not
 exist. Every screen is loaded on first visit.
 
 | Route               | Screen         | Needs a session |
 | ------------------- | -------------- | --------------- |
 | `/login`            | SignInScreen   | no              |
+| `/privacy`          | PrivacyScreen  | no              |
 | `/auth/:token`      | TeamLinkScreen | no              |
 | `/maps`             | MapsScreen     | yes             |
 | `/maps/:jobId`      | MapScreen      | yes             |
@@ -145,6 +147,7 @@ flowchart LR
   Start(["Any address"]) --> Guard{"Signed in?"}
   Guard -- no --> Login["/login · QR code and code"]
   Login -- "phone approves" --> Maps
+  Login -- "Privacy" --> Privacy["/privacy · what is stored"]
   Reviewer(["Reviewer link /t/…"]) --> Maps
   Guard -- yes --> Maps["/maps · My maps"]
   Maps -- "add a capture file / build a sample" --> Map
@@ -199,7 +202,7 @@ Request and answer of one call:
 
 ```http
 GET /api/jobs/job_284cfee736eb HTTP/1.1
-Cookie: nvc_session=…
+Cookie: nvc_session=…   (over HTTPS the service names it __Host-nvc_session; the client never reads it)
 
 HTTP/1.1 200 OK
 {
@@ -300,7 +303,7 @@ export function MapScreen() {
 | 1   | SPA on a modern framework                                  | ✅     | React 18, one `index.html`, client-side routing                                                                                                                                            |
 | 2   | Architecture diagram, approach, API docs, user flow, stack | ✅     | This document                                                                                                                                                                              |
 | 3   | Components, pages, services/hooks separated                | ✅     | `components/`, `screens/`, `data/` + `data/hooks/`                                                                                                                                         |
-| 4   | Routing, at least 3–4 routes                               | ✅     | 5 routes, `src/navigation/router.tsx`                                                                                                                                                      |
+| 4   | Routing, at least 3–4 routes                               | ✅     | 6 routes, `src/navigation/router.tsx`                                                                                                                                                      |
 | 5   | Local and global state, or why not needed                  | ✅     | _State management_ above                                                                                                                                                                   |
 | 6   | Clear project structure                                    | ✅     | _Project Structure_ above; enforced by ESLint                                                                                                                                              |
 | 7   | Real API, typed, centralized requests                      | ✅     | `ApiClient`, types generated from OpenAPI                                                                                                                                                  |
@@ -315,7 +318,7 @@ export function MapScreen() {
 | 16  | Global error handler                                       | ✅     | Router `errorElement` (`ErrorScreen`) for screens; `QueryCache`/`MutationCache` for requests                                                                                               |
 | 17  | Clear error messages                                       | ✅     | The service's own words in an `Alert`, always with _Try again_ or _Reload page_                                                                                                            |
 | 18  | 401 / 403 / 404 / 500 handled                              | ✅     | 401: back to sign-in; 403, 404: message and the way back; 5xx and offline: two retries, then message                                                                                       |
-| 19  | Unit tests for 3+ components or services                   | ✅     | 197 tests in 34 files                                                                                                                                                                      |
+| 19  | Unit tests for 3+ components or services                   | ✅     | 204 tests in 34 files                                                                                                                                                                      |
 | 20  | Integration tests                                          | ✅     | Whole-app tests through the router with a faked service (`__tests__/screens`, `__tests__/navigation`); end-to-end in a real browser: `e2e/flows.e2e.ts` (Playwright, CI job `Browser e2e`) |
 | 21  | No tokens in code, no unhandled API errors, no `any`       | ✅     | The session is an httpOnly cookie; `no-explicit-any` in ESLint                                                                                                                             |
 | 22  | No inline styles without a reason                          | ✅     | One, in `CaptureCompare`: the frame takes the proportions of the photo, known at run time                                                                                                  |
@@ -326,8 +329,8 @@ export function MapScreen() {
 | ----------------------- | ------------------------------- | ------ | --------------------------------------------------------------------------------------------------------------------------------------- |
 | 1 Advanced architecture | Lazy loading of routes          | ✅     | Every screen is `lazy` in `router.tsx`                                                                                                  |
 | 1 Advanced architecture | Layered (clean) architecture    | ✅     | Six layers, dependency rule checked by `no-restricted-imports`                                                                          |
-| 1 Advanced architecture | Micro frontends, BFF            | ❌     | One team and five screens: nothing to split                                                                                             |
-| 3 Performance           | Code splitting and lazy loading | ✅     | First bundle 285 KB; on demand: walk screen 596 KB, physics 175 KB + its .wasm 1.4 MB (loaded in parallel with the map), QR chunk 26 KB |
+| 1 Advanced architecture | Micro frontends, BFF            | ❌     | One team and six screens: nothing to split                                                                                              |
+| 3 Performance           | Code splitting and lazy loading | ✅     | First bundle 286 KB; on demand: walk screen 598 KB, physics 175 KB + its .wasm 1.4 MB (loaded in parallel with the map), QR chunk 26 KB |
 | 3 Performance           | Memoization                     | ✅     | Query cache; the walk scene is rebuilt only when the map's URLs change                                                                  |
 | 3 Performance           | Bundle size analysis            | ✅     | Sizes above are from `npm run build`                                                                                                    |
 | 3 Performance           | Lighthouse report               | ✅     | Phone 96–100, computer 100 (live site); accessibility 100, best practices 96, SEO 100 (`docs/lighthouse/`)                              |

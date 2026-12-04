@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Pairing, PairingService, PairingState, PairingStatus } from '@/data'
+import { ApiError } from '@/data/api'
 import { PairingSession } from '@/data/pairing'
 import { logger } from '@/utils'
 
@@ -84,6 +85,30 @@ describe('PairingSession', () => {
       'Connecting this computer failed',
       new Error('Cannot reach NVC Maps.'),
     )
+  })
+
+  it('asks again after a passing failure and gives up after three in a row', async () => {
+    const service = fakeService(['pending', 'connected'])
+    const offline = new ApiError(0, 'Cannot reach NVC Maps. Check your internet connection.')
+    service.claim.mockRejectedValueOnce(offline).mockRejectedValueOnce(new ApiError(503, 'Busy'))
+    new PairingSession((state) => states.push(state), service, POLL_MS).start()
+
+    await settle()
+    await vi.advanceTimersByTimeAsync(POLL_MS * 4)
+
+    expect(states.some((state) => state.kind === 'error')).toBe(false)
+    expect(states.at(-1)).toEqual({ kind: 'connected' })
+
+    const failing = fakeService([])
+    failing.claim.mockRejectedValue(new ApiError(429, 'Too many requests.'))
+    const later: PairingState[] = []
+    new PairingSession((state) => later.push(state), failing, POLL_MS).start()
+    await settle()
+    await vi.advanceTimersByTimeAsync(POLL_MS * 2)
+    expect(later.some((state) => state.kind === 'error')).toBe(false)
+    await vi.advanceTimersByTimeAsync(POLL_MS)
+    expect(later.at(-1)).toEqual({ kind: 'error', error: new ApiError(429, 'Too many requests.') })
+    expect(failing.claim).toHaveBeenCalledTimes(3)
   })
 
   it('turns a failure that is not an Error into one', async () => {

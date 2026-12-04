@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { JobGate } from '@/components'
@@ -16,6 +16,7 @@ function renderGate() {
       </MemoryRouter>
     </QueryClientProvider>,
   )
+  return client
 }
 
 afterEach(() => {
@@ -45,5 +46,22 @@ describe('JobGate', () => {
 
     expect(await screen.findByText('Map job_1')).toBeInTheDocument()
     expect(get).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps a drawn screen when a later refresh fails', async () => {
+    const get = vi
+      .spyOn(api.jobs, 'get')
+      .mockResolvedValueOnce(job)
+      .mockRejectedValueOnce(new ApiError(0, 'Cannot reach NVC Maps.'))
+    const client = renderGate()
+    expect(await screen.findByText('Map job_1')).toBeInTheDocument()
+
+    await act(async () => {
+      await client.refetchQueries()
+    })
+
+    expect(get).toHaveBeenCalledTimes(2)
+    expect(screen.getByText('Map job_1')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Try again' })).not.toBeInTheDocument()
   })
 })

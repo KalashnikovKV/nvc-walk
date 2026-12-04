@@ -116,16 +116,16 @@ describe('useSignOut', () => {
 })
 
 describe('useRedeemTeamLink', () => {
-  it('trades the link for a session and asks who is signed in now', async () => {
+  it('trades the link for a session and starts the cache of the new session afresh', async () => {
     vi.spyOn(api.session, 'redeemTeamLink').mockResolvedValue()
     const { client, wrapper } = setup()
-    const invalidate = vi.spyOn(client, 'invalidateQueries')
+    const reset = vi.spyOn(client, 'resetQueries')
 
     const { result } = renderHook(() => useRedeemTeamLink(), { wrapper })
     await act(() => result.current.mutateAsync('t0ken'))
 
     expect(api.session.redeemTeamLink).toHaveBeenCalledWith('t0ken')
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: queryKeys.session })
+    expect(reset).toHaveBeenCalledWith()
   })
 })
 

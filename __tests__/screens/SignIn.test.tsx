@@ -162,6 +162,22 @@ describe('TeamLinkScreen', () => {
     expect(redeem).toHaveBeenCalledWith('t0ken')
   })
 
+  it('forgets what the previous session had loaded once the link signs in', async () => {
+    const whoAmI = signedOut()
+    vi.spyOn(api.session, 'redeemTeamLink').mockImplementation(async () => {
+      whoAmI.mockResolvedValue(session('reference'))
+    })
+    vi.spyOn(api.jobs, 'list').mockResolvedValue([])
+    const client = testQueryClient()
+    client.setQueryData(['left', 'from', 'before'], 'old maps')
+
+    const { router } = renderApp('/auth/t0ken', client)
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue' }))
+
+    await waitFor(() => expect(router.state.location.pathname).toBe('/maps'))
+    expect(client.getQueryData(['left', 'from', 'before'])).toBeUndefined()
+  })
+
   it('says a spent link is spent and does not offer it again', async () => {
     signedOut()
     vi.spyOn(logger, 'error').mockImplementation(() => {})

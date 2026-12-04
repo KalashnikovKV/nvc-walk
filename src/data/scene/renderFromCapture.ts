@@ -20,18 +20,24 @@ export async function renderFromCapture(
   signal.throwIfAborted()
 
   const { renderer, scene, dispose } = createStage(canvas)
-  showMapSurface(map)
-  scene.add(map.scene)
-  const view = toPerspectiveCamera(camera)
-  const stopWatchingSize = watchCanvasSize(canvas, (width, height) => {
-    renderer.setSize(width, height, false)
-    renderer.render(scene, view)
-  })
+  // The renderer exists from here on: if the rest throws, it goes with the error.
+  try {
+    showMapSurface(map)
+    scene.add(map.scene)
+    const view = toPerspectiveCamera(camera)
+    const stopWatchingSize = watchCanvasSize(canvas, (width, height) => {
+      renderer.setSize(width, height, false)
+      renderer.render(scene, view)
+    })
 
-  return {
-    dispose() {
-      stopWatchingSize()
-      dispose()
-    },
+    return {
+      dispose() {
+        stopWatchingSize()
+        dispose()
+      },
+    }
+  } catch (error) {
+    dispose()
+    throw error
   }
 }

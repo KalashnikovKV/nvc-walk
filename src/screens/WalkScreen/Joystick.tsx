@@ -1,4 +1,4 @@
-import { useRef, type PointerEvent } from 'react'
+import { useEffect, useRef, type PointerEvent } from 'react'
 import styles from './WalkCheck.module.css'
 import type { JoystickProps } from './WalkScreen.types'
 
@@ -8,6 +8,8 @@ import type { JoystickProps } from './WalkScreen.types'
  * finger movement; letting go brings it back to the centre and stops the character.
  */
 export function Joystick({ stick }: JoystickProps) {
+  // Gone while held (the screen switched to keys): the character must not keep walking.
+  useEffect(() => () => stick.release(), [stick])
   const knobRef = useRef<HTMLSpanElement>(null)
   const centre = useRef<{ x: number; y: number; radius: number } | null>(null)
 

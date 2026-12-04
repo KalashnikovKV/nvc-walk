@@ -9,11 +9,17 @@ const BOUND_CODES = new Set<string>(Object.values(BINDINGS).flat())
 
 export type MoveIntent = { forward: number; strafe: number }
 
-function isTextInput(target: EventTarget | null): boolean {
-  return (
-    target instanceof HTMLElement &&
-    (target.isContentEditable || /^(INPUT|SELECT|TEXTAREA)$/.test(target.tagName))
-  )
+/** Inputs that take typed letters; a slider or a checkbox does not, so W A S D still walk. */
+const TYPED_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', 'url', 'tel'])
+
+/** Whether the focused control needs this key itself: every key in a field that takes text, and
+ * the arrows on any other input (a slider moves with them), so the walk does not take them. */
+function belongsToControl(target: EventTarget | null, code: string): boolean {
+  if (!(target instanceof HTMLElement)) return false
+  if (target instanceof HTMLInputElement) {
+    return TYPED_INPUTS.has(target.type) || code.startsWith('Arrow')
+  }
+  return target.isContentEditable || /^(SELECT|TEXTAREA)$/.test(target.tagName)
 }
 
 const hasModifier = (event: KeyboardEvent) => event.metaKey || event.ctrlKey || event.altKey
@@ -32,7 +38,7 @@ export function createKeyboard(target: Window = window) {
       pressed.clear()
       return
     }
-    if (isTextInput(event.target) || !BOUND_CODES.has(event.code)) return
+    if (belongsToControl(event.target, event.code) || !BOUND_CODES.has(event.code)) return
     event.preventDefault()
     pressed.add(event.code)
   }
