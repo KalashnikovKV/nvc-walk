@@ -23,8 +23,10 @@ export function createStage(canvas: HTMLCanvasElement) {
 
   const scene = new THREE.Scene()
   scene.background = new THREE.Color(BACKGROUND)
-  scene.add(new THREE.HemisphereLight('#f4f1ea', '#2a3038', 1.1))
-  const sun = new THREE.DirectionalLight('#fff6e8', 1.4)
+  // White light: a tinted one would shift the colours the map took from the video, a warm one
+  // showing a grey floor beige.
+  scene.add(new THREE.HemisphereLight('#ffffff', '#303030', 1.1))
+  const sun = new THREE.DirectionalLight('#ffffff', 1.4)
   sun.position.set(0.6, 1.2, 0.4)
   scene.add(sun)
 
