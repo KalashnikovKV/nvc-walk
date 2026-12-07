@@ -18,6 +18,10 @@ export function GodotGuide() {
           it.
         </li>
         <li>
+          Unless they were turned off on the phone, <code>collision.glb</code> also holds invisible
+          walls on the edges of the map: the character stops there instead of falling off.
+        </li>
+        <li>
           Sizes are in sensor meters with Y up (see <code>manifest.json</code>). Choose the
           character scale yourself.
         </li>

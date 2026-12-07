@@ -77,7 +77,10 @@ export async function createWalk(
       RAPIER.ColliderDesc.trimesh(ground.vertices, ground.indices),
       world.createRigidBody(RAPIER.RigidBodyDesc.fixed()),
     )
-    const spawn = new THREE.Vector3(0, ground.bounds.max.y + heightM + SPAWN_CLEARANCE_M, 0)
+    // Above the top of what is drawn: the collision mesh may also hold the invisible walls on
+    // the edges of the zone, a metre high, and the character would fall from up there.
+    const top = new THREE.Box3().setFromObject(visual.scene).max.y
+    const spawn = new THREE.Vector3(0, top + heightM + SPAWN_CLEARANCE_M, 0)
     const character = new Character(RAPIER, world, spawn, heightM)
     undo.push(() => character.dispose())
     scene.add(character.mesh)
