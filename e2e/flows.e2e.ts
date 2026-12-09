@@ -35,11 +35,15 @@ test.describe('on a phone', () => {
 
     await expect(page.getByText(/Move with the stick in the corner of the map/)).toBeVisible()
     await expect(
-      page.getByLabel('Map with the character. Move with the stick in the corner.'),
+      page.getByLabel(
+        'Map with the character. Move with the stick in the corner, jump with the round button.',
+      ),
     ).toBeVisible()
     await expect(page.getByText(/on the surface/)).toBeVisible({ timeout: 30_000 })
-    const stick = page.locator('canvas ~ [aria-hidden="true"]')
+    // The stick holds the knob; the round jump button next to it holds only its arrow.
+    const stick = page.locator('canvas ~ [aria-hidden="true"]:has(span)')
     await expect(stick).toBeVisible()
+    await expect(page.locator('canvas ~ [aria-hidden="true"]', { hasText: '↑' })).toBeVisible()
 
     // The knob follows the thumb inside the ring and comes back when it is let go. That the
     // stick moves the character is checked on the real physics in walkScene.test.ts.
