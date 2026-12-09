@@ -6,6 +6,7 @@ import { CHARACTER_HEIGHT_CM } from '@/res'
 import { useCoarsePointer } from '@/utils'
 import styles from './WalkCheck.module.css'
 import { Joystick } from './Joystick'
+import { JumpButton } from './JumpButton'
 import { WalkHud } from './WalkHud'
 import type { WalkCheckProps } from './WalkScreen.types'
 import { WalkSteps } from './WalkSteps'
@@ -35,12 +36,13 @@ export function WalkCheck({ jobId, capture }: WalkCheckProps) {
             tabIndex={0}
             aria-label={
               touch
-                ? 'Map with the character. Move with the stick in the corner.'
-                : 'Map with the character. Move with W A S D or the arrow keys.'
+                ? 'Map with the character. Move with the stick in the corner, jump with the round button.'
+                : 'Map with the character. Move with W A S D or the arrow keys, jump with Space.'
             }
           />
           <WalkHud state={walk} />
           {touch && <Joystick stick={stick} />}
+          {touch && <JumpButton stick={stick} />}
         </div>
         {walk.status === WalkStatus.Error && (
           <Alert tone={AlertTone.Error}>The map did not load. Reload the page to try again.</Alert>

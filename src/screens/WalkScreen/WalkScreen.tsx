@@ -46,8 +46,8 @@ function Walk({ job }: LoadedJob) {
       <Breadcrumbs items={crumbs} />
       <PageHeader title="Walk check">
         {touch
-          ? 'Move with the stick in the corner of the map, drag the map to look around.'
-          : 'Move with W A S D or the arrow keys, drag to look around.'}{' '}
+          ? 'Move with the stick in the corner of the map, jump with the round button, drag the map to look around.'
+          : 'Move with W A S D or the arrow keys, jump with Space, drag to look around.'}{' '}
         The character has to stand on the map for {STAND_SECONDS} seconds and walk across it from
         edge to edge.
       </PageHeader>

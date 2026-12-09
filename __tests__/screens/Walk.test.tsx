@@ -97,10 +97,12 @@ describe('WalkScreen', () => {
     renderApp('/maps/job_1/walk')
 
     expect(
-      await screen.findByText(/Move with the stick in the corner of the map, drag the map/),
+      await screen.findByText(
+        /Move with the stick in the corner of the map, jump with the round button, drag the map/,
+      ),
     ).toBeInTheDocument()
     const canvas = screen.getByLabelText(
-      'Map with the character. Move with the stick in the corner.',
+      'Map with the character. Move with the stick in the corner, jump with the round button.',
     )
     const ring = canvas.parentElement?.querySelector(':scope > [aria-hidden="true"]') as HTMLElement
     const knob = ring.firstElementChild as HTMLElement
@@ -131,6 +133,16 @@ describe('WalkScreen', () => {
 
     touch('pointerdown', 200, 150)
     touch('pointercancel', 200, 150)
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+
+    // The round button across from the stick jumps while it is held.
+    const jump = screen.getByText('↑')
+    fireEvent(jump, new MouseEvent('pointerdown', { bubbles: true }))
+    expect(stick.intent()).toMatchObject({ jump: true })
+    fireEvent(jump, new MouseEvent('pointerup', { bubbles: true }))
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+    fireEvent(jump, new MouseEvent('pointerdown', { bubbles: true }))
+    fireEvent(jump, new MouseEvent('pointercancel', { bubbles: true }))
     expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
 
     // The stick goes away while a finger still holds it: the character stops.

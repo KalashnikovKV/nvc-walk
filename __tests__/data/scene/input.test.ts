@@ -25,21 +25,34 @@ describe('createKeyboard', () => {
 
     expect(key('keydown', 'KeyW').defaultPrevented).toBe(true)
     key('keydown', 'ArrowRight')
-    expect(keyboard.intent()).toEqual({ forward: 1, strafe: 1 })
+    expect(keyboard.intent()).toEqual({ forward: 1, strafe: 1, jump: false })
 
     key('keyup', 'KeyW')
     key('keydown', 'KeyS')
     key('keydown', 'KeyA')
-    expect(keyboard.intent()).toEqual({ forward: -1, strafe: 0 })
+    expect(keyboard.intent()).toEqual({ forward: -1, strafe: 0, jump: false })
+  })
+
+  it('jumps with Space and keeps the page from scrolling, but leaves Space to a focused button', () => {
+    keyboard = createKeyboard()
+
+    expect(key('keydown', 'Space').defaultPrevented).toBe(true)
+    expect(keyboard.intent().jump).toBe(true)
+    key('keyup', 'Space')
+    expect(keyboard.intent().jump).toBe(false)
+
+    const button = document.body.appendChild(document.createElement('button'))
+    expect(key('keydown', 'Space', button).defaultPrevented).toBe(false)
+    expect(keyboard.intent().jump).toBe(false)
   })
 
   it('leaves other keys and keys typed into a field alone', () => {
     keyboard = createKeyboard()
     const slider = document.body.appendChild(document.createElement('input'))
 
-    expect(key('keydown', 'Space').defaultPrevented).toBe(false)
+    expect(key('keydown', 'KeyQ').defaultPrevented).toBe(false)
     expect(key('keydown', 'ArrowLeft', slider).defaultPrevented).toBe(false)
-    expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0 })
+    expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0, jump: false })
   })
 
   it('walks with W A S D after the height slider was used, and leaves it its arrows', () => {
@@ -48,9 +61,9 @@ describe('createKeyboard', () => {
     range.type = 'range'
 
     expect(key('keydown', 'ArrowUp', range).defaultPrevented).toBe(false)
-    expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0 })
+    expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0, jump: false })
     expect(key('keydown', 'KeyW', range).defaultPrevented).toBe(true)
-    expect(keyboard.intent()).toEqual({ forward: 1, strafe: 0 })
+    expect(keyboard.intent()).toEqual({ forward: 1, strafe: 0, jump: false })
     const notes = document.body.appendChild(document.createElement('textarea'))
     expect(key('keydown', 'KeyD', notes).defaultPrevented).toBe(false)
   })
@@ -60,7 +73,7 @@ describe('createKeyboard', () => {
 
     for (const modifier of [{ metaKey: true }, { ctrlKey: true }, { altKey: true }]) {
       expect(key('keydown', 'KeyA', window, modifier).defaultPrevented).toBe(false)
-      expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0 })
+      expect(keyboard.intent()).toEqual({ forward: 0, strafe: 0, jump: false })
     }
 
     // No keyup comes for W while Cmd is held on macOS: pressing Cmd must not leave W stuck.
@@ -151,6 +164,19 @@ describe('createStick', () => {
     stick.release()
     expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
   })
+
+  it('holds the jump button apart from the knob', () => {
+    const stick = createStick()
+    stick.move(0, -50, 50)
+    stick.jump(true)
+    expect(stick.intent()).toEqual({ forward: 1, strafe: 0, jump: true })
+
+    // Letting go of the knob does not let go of the jump button, and the other way round.
+    stick.release()
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0, jump: true })
+    stick.jump(false)
+    expect(stick.intent()).toEqual({ forward: 0, strafe: 0 })
+  })
 })
 
 describe('combineIntents', () => {
@@ -158,10 +184,10 @@ describe('combineIntents', () => {
     expect(combineIntents({ forward: 1, strafe: 0 }, { forward: 0.5, strafe: -0.5 })).toEqual({
       forward: 1,
       strafe: -0.5,
+      jump: false,
     })
-    expect(combineIntents({ forward: -1, strafe: -1 }, { forward: -1, strafe: 0.25 })).toEqual({
-      forward: -1,
-      strafe: -0.75,
-    })
+    expect(
+      combineIntents({ forward: -1, strafe: -1 }, { forward: -1, strafe: 0.25, jump: true }),
+    ).toEqual({ forward: -1, strafe: -0.75, jump: true })
   })
 })

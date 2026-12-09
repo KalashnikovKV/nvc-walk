@@ -3,11 +3,13 @@ const BINDINGS = {
   back: ['KeyS', 'ArrowDown'],
   left: ['KeyA', 'ArrowLeft'],
   right: ['KeyD', 'ArrowRight'],
+  jump: ['Space'],
 } as const
 
 const BOUND_CODES = new Set<string>(Object.values(BINDINGS).flat())
 
-export type MoveIntent = { forward: number; strafe: number }
+/** Where to walk, as a share of full speed, and whether the jump key or button is held. */
+export type MoveIntent = { forward: number; strafe: number; jump?: boolean }
 
 /** Inputs that take typed letters; a slider or a checkbox does not, so W A S D still walk. */
 const TYPED_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', 'url', 'tel'])
@@ -16,6 +18,8 @@ const TYPED_INPUTS = new Set(['text', 'search', 'email', 'number', 'password', '
  * the arrows on any other input (a slider moves with them), so the walk does not take them. */
 function belongsToControl(target: EventTarget | null, code: string): boolean {
   if (!(target instanceof HTMLElement)) return false
+  // Space presses a focused button or link; the character jumps only from the map or the page.
+  if (code === 'Space' && target.closest('button, a[href], summary, [role="button"]')) return true
   if (target instanceof HTMLInputElement) {
     return TYPED_INPUTS.has(target.type) || code.startsWith('Arrow')
   }
@@ -53,6 +57,7 @@ export function createKeyboard(target: Window = window) {
     intent: (): MoveIntent => ({
       forward: held(BINDINGS.forward) - held(BINDINGS.back),
       strafe: held(BINDINGS.right) - held(BINDINGS.left),
+      jump: held(BINDINGS.jump) === 1,
     }),
     dispose() {
       target.removeEventListener('keydown', onKeyDown)
@@ -76,9 +81,14 @@ const clampUnit = (value: number) => Math.min(1, Math.max(-1, value))
  */
 export function createStick() {
   let intent = STILL
+  let jumping = false
 
   return {
-    intent: (): MoveIntent => intent,
+    intent: (): MoveIntent => (jumping ? { ...intent, jump: true } : intent),
+    /** The jump button next to the stick, pressed or let go. */
+    jump(pressed: boolean) {
+      jumping = pressed
+    },
     /**
      * The knob dragged by `dx`, `dy` pixels from the centre (y grows downwards) on a stick of
      * `radius` pixels; returns where the knob is drawn, kept inside the stick.
@@ -107,6 +117,7 @@ export type Stick = ReturnType<typeof createStick>
 export const combineIntents = (a: MoveIntent, b: MoveIntent): MoveIntent => ({
   forward: clampUnit(a.forward + b.forward),
   strafe: clampUnit(a.strafe + b.strafe),
+  jump: Boolean(a.jump || b.jump),
 })
 
 const ORBIT_SPEED = 0.005

@@ -69,6 +69,26 @@
   user-select: none;
 }
 
+/* The jump button of a touch screen, in the lower left corner, across from the stick. */
+.jump {
+  position: absolute;
+  left: 14px;
+  bottom: 52px;
+  display: grid;
+  width: 72px;
+  height: 72px;
+  place-items: center;
+  border: 2px solid var(--on-overlay);
+  border-radius: 50%;
+  background: var(--overlay);
+  color: var(--on-overlay);
+  font-size: 30px;
+  font-weight: 700;
+  opacity: 0.85;
+  touch-action: none;
+  user-select: none;
+}
+
 .knob {
   width: 48px;
   height: 48px;
