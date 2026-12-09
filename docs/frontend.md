@@ -242,18 +242,19 @@ A 401 never reaches the screen as text: the error policy below ends the session 
 
 ### Key Implementation Decisions
 
-| Decision                                                 | Rationale                                                                                                                          |
-| -------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `ApiClient` with an injected transport                   | Tests hand in a fake `fetch`; the global one is never patched                                                                      |
-| One error policy in `createQueryClient`                  | A 401 from any request ends the session in one place; every other failure is logged with its key                                   |
-| `JobGate` render-prop component                          | Both map screens load a job the same way: loading, error with the way back, then the screen                                        |
-| Table of outcomes per status (`Record<JobStatus, …>`)    | A status the service adds later does not compile until it has words for the user                                                   |
-| Enums as `as const` objects with a type of the same name | Values from the API are assignable without a cast; no `enum` code at run time                                                      |
-| The capture zip is checked before the upload             | Size and the list of files are read locally, so a wrong file is not sent for minutes first                                         |
-| Scene code without React (`createWalk`, `Character`)     | Runs in tests on the real collision mesh from the pipeline, with only the WebGL renderer replaced                                  |
-| Design tokens in CSS custom properties, CSS Modules      | One palette for light and dark themes; styles cannot leak between components                                                       |
-| A stick on touch screens (`Joystick`, `createStick`)     | With `(pointer: coarse)` the walk shows a stick and the hint changes; keys and stick add up                                        |
-| A frame step is never below zero (`createWalk`)          | The first frame of a page opened directly is stamped before the scene existed; a negative step threw the character through the map |
+| Decision                                                 | Rationale                                                                                                                           |
+| -------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `ApiClient` with an injected transport                   | Tests hand in a fake `fetch`; the global one is never patched                                                                       |
+| One error policy in `createQueryClient`                  | A 401 from any request ends the session in one place; every other failure is logged with its key                                    |
+| `JobGate` render-prop component                          | Both map screens load a job the same way: loading, error with the way back, then the screen                                         |
+| Table of outcomes per status (`Record<JobStatus, …>`)    | A status the service adds later does not compile until it has words for the user                                                    |
+| Enums as `as const` objects with a type of the same name | Values from the API are assignable without a cast; no `enum` code at run time                                                       |
+| The capture zip is checked before the upload             | Size and the list of files are read locally, so a wrong file is not sent for minutes first                                          |
+| Scene code without React (`createWalk`, `Character`)     | Runs in tests on the real collision mesh from the pipeline, with only the WebGL renderer replaced                                   |
+| Design tokens in CSS custom properties, CSS Modules      | One palette for light and dark themes; styles cannot leak between components                                                        |
+| A stick on touch screens (`Joystick`, `createStick`)     | With `(pointer: coarse)` the walk shows a stick and the hint changes; keys and stick add up                                         |
+| A frame step is never below zero (`createWalk`)          | The first frame of a page opened directly is stamped before the scene existed; a negative step threw the character through the map  |
+| The character appears above `map.glb` (`createWalk`)     | The collision mesh may hold the invisible walls on the edges of the zone, a metre high: above them the character would drop a metre |
 
 ### Code Examples
 
@@ -318,7 +319,7 @@ export function MapScreen() {
 | 16  | Global error handler                                       | ✅     | Router `errorElement` (`ErrorScreen`) for screens; `QueryCache`/`MutationCache` for requests                                                                                               |
 | 17  | Clear error messages                                       | ✅     | The service's own words in an `Alert`, always with _Try again_ or _Reload page_                                                                                                            |
 | 18  | 401 / 403 / 404 / 500 handled                              | ✅     | 401: back to sign-in; 403, 404: message and the way back; 5xx and offline: two retries, then message                                                                                       |
-| 19  | Unit tests for 3+ components or services                   | ✅     | 204 tests in 34 files                                                                                                                                                                      |
+| 19  | Unit tests for 3+ components or services                   | ✅     | 205 tests in 34 files                                                                                                                                                                      |
 | 20  | Integration tests                                          | ✅     | Whole-app tests through the router with a faked service (`__tests__/screens`, `__tests__/navigation`); end-to-end in a real browser: `e2e/flows.e2e.ts` (Playwright, CI job `Browser e2e`) |
 | 21  | No tokens in code, no unhandled API errors, no `any`       | ✅     | The session is an httpOnly cookie; `no-explicit-any` in ESLint                                                                                                                             |
 | 22  | No inline styles without a reason                          | ✅     | One, in `CaptureCompare`: the frame takes the proportions of the photo, known at run time                                                                                                  |
