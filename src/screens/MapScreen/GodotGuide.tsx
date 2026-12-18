@@ -10,6 +10,11 @@ export function GodotGuide() {
           Drag <code>map.glb</code> into the scene: this is the visual mesh.
         </li>
         <li>
+          If the map comes in white (Godot 4.7 imports it without its colours), double-click{' '}
+          <code>map.glb</code>, choose Actions → Extract Materials, then open the extracted{' '}
+          <code>nvc_map</code> material and turn on Vertex Color → Use as Albedo.
+        </li>
+        <li>
           Double-click <code>collision.glb</code>, select the mesh in Advanced Import Settings, turn
           on Physics → Generate with Shape Type: Trimesh, then Reimport.
         </li>

@@ -38,6 +38,8 @@ describe('MapScreen', () => {
       '/api/jobs/job_1/files/package.zip',
     )
     expect(screen.getByText('How to open the map in Godot')).toBeInTheDocument()
+    // Godot 4.7 imports map.glb without "Use as Albedo": the guide says how to turn it on.
+    expect(screen.getByText(/Vertex Color → Use as Albedo/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Refresh' })).not.toBeInTheDocument()
     expect(screen.getByRole('link', { name: /My maps/ })).toHaveAttribute('href', '/maps')
   })
