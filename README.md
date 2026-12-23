@@ -1,6 +1,25 @@
-# nvc-walk
+<div align="center">
+
+<img src=".github/assets/banner.svg" width="100%" alt="NVC Maps · web client — nvc-walk: sign in with the phone, read the build report, walk a character on the map and download the package">
 
 [![CI](https://github.com/KalashnikovKV/nvc-walk/actions/workflows/ci.yml/badge.svg)](https://github.com/KalashnikovKV/nvc-walk/actions/workflows/ci.yml)
+![React 18](https://img.shields.io/badge/React-18-61DAFB?logo=react&logoColor=black)
+![React Router 7](https://img.shields.io/badge/React_Router-7-CA4245?logo=reactrouter&logoColor=white)
+![TanStack Query 5](https://img.shields.io/badge/TanStack_Query-5-FF4154?logo=reactquery&logoColor=white)
+![TypeScript](https://img.shields.io/badge/-TypeScript-3178C6?logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/-Vite-646CFF?logo=vite&logoColor=white)
+![three.js](https://img.shields.io/badge/-three.js-000000?logo=threedotjs&logoColor=white)
+![Rapier](https://img.shields.io/badge/-Rapier_physics-2F855A)
+<br>
+![Vitest](https://img.shields.io/badge/Vitest-212_tests-6E9F18?logo=vitest&logoColor=white)
+![Coverage](https://img.shields.io/badge/coverage-100%25-2EA44F)
+![Playwright](https://img.shields.io/badge/Playwright-3_e2e_tests-2EAD33)
+![ESLint](https://img.shields.io/badge/-ESLint-4B32C3?logo=eslint&logoColor=white)
+![Node.js 22](https://img.shields.io/badge/Node.js-22-5FA04E)
+
+**[🖼️ Screens](#screens)** · **[✅ Front-end criterion](#front-end-criterion)** · **[🚀 Run](#run)** · **[⌨️ Commands](#commands)** · **[🐳 Container](#container)** · **[🏗️ Structure](#structure)**
+
+</div>
 
 Browser client of NVC Maps: sign in with the phone, jobs with a status filter, build report, walk
 check on `collision.glb`, the capture photo next to the map drawn from the same camera
@@ -9,7 +28,27 @@ the Front-end criterion are in [docs/frontend.md](docs/frontend.md).
 
 React 18 · React Router 7 · TanStack Query 5 · CSS Modules · three.js + Rapier · Vitest · ESLint.
 
-## Front-end criterion: where each requirement is
+<a id="screens"></a>
+
+## 🖼️ Screens
+
+<p align="center">
+  <img src=".github/assets/walk.gif" width="560" alt="Walk check: a character stands on the map of the sample S1, walks across it and jumps">
+  <br>
+  <sub><b>Walk check</b> on the sample S1: the character stands on <code>collision.glb</code>, walks from edge to edge and jumps (a shot from the demo video)</sub>
+</p>
+
+<table>
+<tr>
+<td width="33%" align="center" valign="top"><img src=".github/assets/web-sign-in.png" alt="Sign-in page with the QR code and the 8-character code"><br><sub>🔐 <b>Sign in</b> with the phone: QR code or typed code</sub></td>
+<td width="33%" align="center" valign="top"><img src=".github/assets/web-my-maps.png" alt="My maps with the status filter"><br><sub>🗂️ <b>My maps</b> with the status filter</sub></td>
+<td width="33%" align="center" valign="top"><img src=".github/assets/web-map-report.png" alt="Build report of a map with the package download"><br><sub>📊 <b>Build report</b> and package download</sub></td>
+</tr>
+</table>
+
+<a id="front-end-criterion"></a>
+
+## ✅ Front-end criterion: where each requirement is
 
 | Requirement                                                | Where                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          |
 | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -21,9 +60,14 @@ React 18 · React Router 7 · TanStack Query 5 · CSS Modules · three.js + Rapi
 | Loading states                                             | `Loading` component, a loading indicator while a screen's code downloads (`AppLayout`, router `hydrateFallbackElement`), `JobGate` for a map page, upload progress bar, walk loading state                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 | Unit tests for 3+ key components, 1–2 UI tests             | 212 tests in 35 files and 3 browser end-to-end tests, 100 % coverage (`npm run test:coverage`, report in `coverage/index.html`, also the `web-coverage-<sha>` artifact of every CI run). Components: `__tests__/components/`; services and logic: `__tests__/data/`; UI tests of whole screens through the router with a faked service: `__tests__/screens/` (sign-in, My maps, map report, walk check) and `__tests__/navigation/app.test.tsx`; end-to-end in a real browser: `e2e/flows.e2e.ts` (a reviewer builds a sample and walks the map with WebGL and the physics `.wasm`; the sign-in QR page), CI job `Browser e2e` |
 
-Live site: https://nvc-maps.polandcentral.cloudapp.azure.com (the server is switched on for review
-periods). The expert gets a reviewer link to the live server with sample captures, and the video
-of the main scenarios comes with the submission.
+> [!NOTE]
+> Live site: https://nvc-maps.polandcentral.cloudapp.azure.com (the server is switched on for review
+> periods). The expert gets a reviewer link to the live server with sample captures, and the video
+> of the main scenarios comes with the submission.
+
+<a id="run"></a>
+
+## 🚀 Run
 
 The quickest local run is the whole stack. Clone the service repository next to this one: its
 compose file builds this client from `../nvc-walk`.
@@ -37,7 +81,9 @@ cd neuralVideoCartography && cp .env.example .env && docker compose up --build
 Then open http://localhost:8000. A fresh stack has no maps: build a sample capture or send one.
 For `npm` commands use Node 22 (as in CI and the `Dockerfile`).
 
-## Commands
+<a id="commands"></a>
+
+## ⌨️ Commands
 
 ```bash
 npm install
@@ -50,7 +96,9 @@ npm run api:spec   # OpenAPI from nvc-service (activate its venv first) …
 npm run api:types  # … then regenerate src/data/types/schema.d.ts
 ```
 
-## Container
+<a id="container"></a>
+
+## 🐳 Container
 
 The client is deployed apart from nvc-service: `Dockerfile` builds `dist/` and serves it with
 nginx, which forwards `/api` and `/t/` to the service at `NVC_API_URL` (no trailing slash), so the
@@ -66,6 +114,8 @@ docker run -p 8080:8080 -e NVC_API_URL=http://host.docker.internal:8000 nvc-walk
 The full local stack (Postgres, API, worker, this client) is `docker compose up` in
 [neuralVideoCartography](https://github.com/KalashnikovKV/neuralVideoCartography).
 
+## 🔐 Sign in and routes
+
 Sign in: the login page shows a QR code and an 8-character code; scan it (or type the code) in the
 NVC Capture app on the phone and approve the browser there. Reviewers open the link from
 `nvc-service test-link` and build one of the sample captures in their own workspace. The service
@@ -77,7 +127,20 @@ sessions, samples for reviewers) · `/maps/:jobId` (report, package download) ·
 `/maps/:jobId/walk` · `/auth/:token` (team link) · `/privacy` (what is stored and for how long). Any
 other address goes to My maps.
 
-## Structure
+```mermaid
+flowchart LR
+    login["🔐 /login<br/>QR code or 8-character code"] -- "the phone approves" --> maps
+    team["🔗 /auth/:token<br/>team link, Continue"] --> maps
+    reviewer["🧪 reviewer link<br/>nvc-service test-link"] --> maps
+    maps["🗂️ /maps<br/>My maps · Add capture · samples"] --> report["📊 /maps/:jobId<br/>report · package download"]
+    report --> walk["🚶 /maps/:jobId/walk<br/>walk check"]
+    other["any other address"] -.-> maps
+    privacy["🛡️ /privacy<br/>what is stored, how long"]
+```
+
+<a id="structure"></a>
+
+## 🏗️ Structure
 
 The same layout as the phone app ([nvc-capture](https://github.com/KalashnikovKV/nvc-capture)): what a file is decides
 where it lives.
@@ -101,6 +164,13 @@ src/
 __tests__/                 by layer, with setup.ts and fixtures/
 ```
 
+```mermaid
+flowchart LR
+    navigation["🧭 navigation"] --> screens["🖼️ screens"] --> components["🧱 components"] --> data["🔌 data"] --> utils["🛠️ utils"] --> res["🎨 res"]
+```
+
+<sub>An arrow means “may import”: a layer imports only the layers below it.</sub>
+
 - A layer imports only the layers below it (res → utils → data → components → screens →
   navigation), another layer only through its `index.ts`, and inside a layer by relative paths.
   ESLint (`no-restricted-imports`) enforces all three.
@@ -111,3 +181,9 @@ __tests__/                 by layer, with setup.ts and fixtures/
   files in `NameScreen.types.ts`.
 - `src/data/types/schema.d.ts` is generated — do not edit it by hand.
 - `__tests__/data/scene/physics.test.ts` walks a real collision mesh from the pipeline.
+
+---
+
+<div align="center">
+<sub><b>NVC Maps</b> · <a href="https://github.com/KalashnikovKV/nvc-capture">📱 nvc-capture</a> · <a href="https://github.com/KalashnikovKV/neuralVideoCartography">⚙️ neuralVideoCartography</a> · <b>🌐 nvc-walk</b></sub>
+</div>
